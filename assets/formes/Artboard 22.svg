@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="forms" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 360">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #f18398;
+      }
+    </style>
+  </defs>
+  <rect class="cls-1" x="76" y="-22.24" width="360" height="404.48" rx="77.95" ry="77.95" transform="translate(436 -76) rotate(90)"/>
+</svg>

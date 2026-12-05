@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What happened in 2026</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="fond" aria-hidden="true"></canvas>
+
+  <section id="intro" class="ecran actif">
+    <h1>What happened in 2026</h1>
+    <p class="indice">Appuyez sur <kbd>espace</kbd></p>
+  </section>
+
+  <section id="systeme" class="ecran" aria-hidden="true">
+    <div id="grille"></div>
+  </section>
+
+  <!-- copie de la forme cliquée, agrandie jusqu'à couvrir l'écran -->
+  <div id="forme-zoom" aria-hidden="true" hidden><img alt=""><div id="bouchon"></div></div>
+  <!-- aplat de la couleur de la forme, qui termine la transition -->
+  <div id="voile" aria-hidden="true"></div>
+
+  <section id="detail" class="ecran" aria-hidden="true">
+    <button id="retour" type="button">← Retour <kbd>échap</kbd></button>
+    <div class="detail-contenu">
+      <img id="detail-forme" alt="">
+      <div>
+        <p id="detail-numero"></p>
+        <h2 id="detail-titre"></h2>
+        <p id="detail-texte"></p>
+      </div>
+    </div>
+  </section>
+
+  <script src="fond.js"></script>
+  <script src="grid.js"></script>
+  <script src="animations.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
