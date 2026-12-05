@@ -39,3 +39,13 @@ Au clic sur une forme, elle s'agrandit jusqu'à couvrir toute la page puis la pa
   lire l'intérieur des SVG en `file://`, donc **pensez à ajouter la couleur quand vous ajoutez
   une nouvelle forme** (sinon : blanc).
 - Options d'une case : `couleur` (remplace celle de la forme), `titre`, `texte`.
+
+## Formes déjà ouvertes
+
+Une forme ouverte devient translucide (50 %) sur la grille. C'est mémorisé dans le
+navigateur (`localStorage` : les cookies ne fonctionnent pas en `file://` dans Chrome),
+donc ça survit à un rafraîchissement.
+
+- Pour tout réinitialiser : ouvrir `index.html?reset` (ou vider les données du site).
+- La mémoire est liée à la **position** de la case : si vous réordonnez `grid.js`,
+  faites un reset.

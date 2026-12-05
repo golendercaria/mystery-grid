@@ -17,6 +17,51 @@ const config = window.GRILLE || {};
 const couleurs = config.couleurs || {};
 const reduireMouvement = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// ---------- Formes déjà ouvertes (mémorisées dans le navigateur) ----------
+// localStorage plutôt qu'un cookie : Chrome n'enregistre pas les cookies en file://.
+// Pour tout réinitialiser : ouvrir index.html?reset
+const CLE_VISITEES = "mystery-grid-visitees";
+
+function lireVisitees() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(CLE_VISITEES)) || []);
+  } catch {
+    return new Set();
+  }
+}
+
+function memoriserVisitee(index) {
+  const visitees = lireVisitees();
+  visitees.add(Number(index));
+  try {
+    localStorage.setItem(CLE_VISITEES, JSON.stringify([...visitees]));
+  } catch {
+    // stockage indisponible (navigation privée…) : tant pis, ça reste pour la session
+  }
+}
+
+function reinitialiser() {
+  try { localStorage.removeItem(CLE_VISITEES); } catch {}
+  grille.querySelectorAll(".visitee").forEach((c) => c.classList.remove("visitee"));
+  majBoutonReset();
+}
+
+if (new URLSearchParams(location.search).has("reset")) {
+  try { localStorage.removeItem(CLE_VISITEES); } catch {}
+  history.replaceState(null, "", location.pathname);
+}
+
+// Bouton reset de l'accueil : visible seulement s'il y a quelque chose à effacer
+const boutonReset = document.getElementById("reset");
+function majBoutonReset() {
+  boutonReset.hidden = lireVisitees().size === 0;
+}
+boutonReset.addEventListener("click", (e) => {
+  e.stopPropagation(); // sinon le clic sur l'accueil ouvre la grille
+  reinitialiser();
+});
+majBoutonReset();
+
 // "intro" → "systeme" ⇄ "detail" ("transition" pendant les animations)
 function changerEtape(etape) {
   document.body.dataset.etape = etape;
@@ -37,6 +82,7 @@ function chargerGrille() {
   grille.style.setProperty("--colonnes", colonnes);
   grille.style.setProperty("--lignes", Math.ceil(cases.length / colonnes));
 
+  const visitees = lireVisitees();
   grille.replaceChildren(
     ...cases.map((c, i) => {
       const cellule = document.createElement("div");
@@ -53,6 +99,7 @@ function chargerGrille() {
         if (c.rotation) img.style.setProperty("--rotation", `${c.rotation}deg`);
         if (c.echelle) img.style.setProperty("--echelle", c.echelle);
         cellule.appendChild(img);
+        if (visitees.has(i)) cellule.classList.add("visitee");
         cellule.addEventListener("click", () => ouvrirDetail(cellule, c, i));
       }
       return cellule;
@@ -200,6 +247,8 @@ function fermerDetail() {
 
     retrecir.onfinish = () => {
       cellule.style.visibility = "";
+      cellule.classList.add("visitee"); // la forme devient translucide
+      memoriserVisitee(cellule.dataset.index);
       formeZoom.hidden = true;
       formeZoom.getAnimations().forEach((a) => a.cancel());
       bouchon.getAnimations().forEach((a) => a.cancel());
