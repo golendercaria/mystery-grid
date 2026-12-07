@@ -48,10 +48,43 @@ body {
 }
 
 #intro h1 {
-  font-size: clamp(2rem, 6vw, 5rem);
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  margin: 0;
+  line-height: 0;
   text-align: center;
+}
+
+/* titre en image (assets/title/what_happened.svg, très allongé : ≈ 16,5:1) */
+#intro .titre {
+  position: relative;
+  width: min(84vw, 1300px);
+}
+
+#intro .titre img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Smiley.svg à la place du "0" de 2026 : même hauteur que le titre.
+   Position et largeur en % de la viewBox du titre (3219.57 de large) :
+   x = 2668.08, largeur = 176.97 */
+#intro .titre .titre-smiley {
+  position: absolute;
+  top: 0;
+  left: calc(2668.08 / 3219.57 * 100%);
+  width: calc(176.97 / 3219.57 * 100%);
+  height: auto;
+  display: block;
+  overflow: visible;
+  transform-origin: 50% 45%;
+}
+
+/* œil droit du smiley : se ferme verticalement autour de son centre */
+.smiley-oeil {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .indice {

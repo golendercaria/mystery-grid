@@ -260,6 +260,47 @@ function fermerDetail() {
   }, reduireMouvement ? 0 : 350);
 }
 
+// ---------- Clin d'œil du smiley (le "0" de 2026) ----------
+
+const smiley = document.querySelector(".titre-smiley");
+const oeil = document.querySelector(".smiley-oeil");
+const CLIN_PREMIER = 1500; // ms après l'ouverture de la page : premier clin d'œil
+const CLIN_DELAI_MIN = 2500; // ms entre deux clins d'œil
+const CLIN_DELAI_MAX = 7000;
+
+function clinDOeil() {
+  // l'œil se ferme vite, reste fermé un instant, se rouvre
+  oeil.animate(
+    [
+      { transform: "scale(1, 1)" },
+      // fermé : l'œil, très étroit, s'élargit en petit trait horizontal
+      { transform: "scale(2.6, 0.07)", offset: 0.25 },
+      { transform: "scale(2.6, 0.07)", offset: 0.6 },
+      { transform: "scale(1, 1)" },
+    ],
+    { duration: 380, easing: "ease-in-out" }
+  );
+  // la tête penche légèrement pendant le clin d'œil
+  smiley.animate(
+    [
+      { transform: "rotate(0deg)" },
+      { transform: "rotate(-8deg)", offset: 0.3 },
+      { transform: "rotate(-8deg)", offset: 0.6 },
+      { transform: "rotate(0deg)" },
+    ],
+    { duration: 520, easing: "ease-in-out" }
+  );
+}
+
+function planifierClin(delai) {
+  setTimeout(() => {
+    if (etape() === "intro" && !document.hidden) clinDOeil();
+    planifierClin(CLIN_DELAI_MIN + Math.random() * (CLIN_DELAI_MAX - CLIN_DELAI_MIN));
+  }, delai);
+}
+
+if (smiley && oeil && !reduireMouvement) planifierClin(CLIN_PREMIER);
+
 // ---------- Clavier & souris ----------
 
 document.addEventListener("keydown", (e) => {
