@@ -14,8 +14,9 @@ body {
   overflow: hidden;
 }
 
-/* --- Fond scintillant --- */
-#fond {
+/* --- Neige : fond et premier plan --- */
+#fond,
+#avant-plan {
   position: fixed;
   inset: 0;
   width: 100%;
