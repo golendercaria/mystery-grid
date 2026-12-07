@@ -23,7 +23,7 @@ window.GRILLE = {
 ```
 
 - Les cases sont lues dans l'ordre, de gauche à droite puis de haut en bas (5 par ligne).
-- `forme` : nom du fichier dans `assets/formes/`.
+- `forme` : nom du fichier dans `assets/new_formes/`.
 - `rotation` (optionnel) : en degrés.
 - `echelle` (optionnel) : 1 = taille normale.
 - `null` : case vide.
@@ -42,10 +42,24 @@ Au clic sur une forme, elle s'agrandit jusqu'à couvrir toute la page puis la pa
 
 ## Formes déjà ouvertes
 
-Une forme ouverte devient translucide (50 %) sur la grille. C'est mémorisé dans le
+Une forme ouverte devient jaune (#fced2b, texte noir conservé) sur la grille. C'est mémorisé dans le
 navigateur (`localStorage` : les cookies ne fonctionnent pas en `file://` dans Chrome),
 donc ça survit à un rafraîchissement.
 
 - Pour tout réinitialiser : ouvrir `index.html?reset` (ou vider les données du site).
 - La mémoire est liée à la **position** de la case : si vous réordonnez `grid.js`,
   faites un reset.
+
+## Texte des formes — `assets/calques/` et `calques.js`
+
+Le texte des formes est séparé de la forme (calques `NN-forme.svg` / `NN-texte.svg`) pour
+pouvoir l'animer à part : au clic, le texte s'efface d'abord, puis la forme s'agrandit ;
+`"texteTourne": 30` dans `grid.js` fait tourner le texte d'une forme.
+
+**Après avoir ajouté ou modifié une forme avec du texte, relancer :**
+
+```sh
+python3 outils/generer-calques.py
+```
+
+Le script repère les SVG qui ont un groupe `forms` et un groupe `TXT_VECTOR`.

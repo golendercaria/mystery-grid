@@ -1,5 +1,6 @@
-const DOSSIER_FORMES = "assets/formes/";
+const DOSSIER_FORMES = "assets/new_formes/";
 const DUREE_OUVERTURE = 900; // ms : agrandissement de la forme
+const DUREE_FONDU_TEXTE = 400; // ms : le texte s'efface avant l'agrandissement
 const DUREE_FERMETURE = 700; // ms : la forme revient à sa place
 
 const intro = document.getElementById("intro");
@@ -99,6 +100,21 @@ function chargerGrille() {
         if (c.rotation) img.style.setProperty("--rotation", `${c.rotation}deg`);
         if (c.echelle) img.style.setProperty("--echelle", c.echelle);
         cellule.appendChild(img);
+
+        // forme avec texte (calques.js) : la forme seule + le texte par-dessus,
+        // pour pouvoir effacer le texte au clic (ou le faire tourner : "texteTourne")
+        const calque = (window.CALQUES || {})[c.forme];
+        if (calque) {
+          img.src = calque.forme;
+          const texte = img.cloneNode();
+          texte.src = calque.texte;
+          texte.classList.add("calque-texte");
+          if (c.texteTourne) {
+            texte.classList.add("calque-tournant");
+            texte.style.setProperty("--tour", `${c.texteTourne}s`);
+          }
+          cellule.appendChild(texte);
+        }
         if (visitees.has(i)) cellule.classList.add("visitee");
         cellule.addEventListener("click", () => ouvrirDetail(cellule, c, i));
       }
@@ -153,7 +169,7 @@ function remplirDetail(c, i) {
 function placerCopie(cellule) {
   const rect = cellule.getBoundingClientRect();
   const original = cellule.querySelector("img");
-  formeZoomImg.src = original.src;
+  formeZoomImg.src = original.src; // la forme seule : le texte a déjà disparu
   formeZoomImg.style.cssText = original.style.cssText; // même rotation / échelle
   Object.assign(formeZoom.style, {
     left: `${rect.left}px`,
@@ -182,6 +198,22 @@ function ouvrirDetail(cellule, c, i) {
   cellule.getAnimations().forEach((a) => a.cancel());
   remplirDetail(c, i);
 
+  // 1. le texte s'efface progressivement, 2. puis la forme s'agrandit
+  const texte = cellule.querySelector(".calque-texte");
+  if (texte && !reduireMouvement) {
+    texte
+      .animate([{ opacity: getComputedStyle(texte).opacity }, { opacity: 0 }], {
+        duration: DUREE_FONDU_TEXTE,
+        easing: "ease-out",
+        fill: "forwards",
+      })
+      .finished.then(() => agrandir(cellule));
+  } else {
+    agrandir(cellule);
+  }
+}
+
+function agrandir(cellule) {
   const echelle = placerCopie(cellule);
   cellule.style.visibility = "hidden"; // la copie prend sa place
   const duree = reduireMouvement ? 0 : DUREE_OUVERTURE;
@@ -247,7 +279,24 @@ function fermerDetail() {
 
     retrecir.onfinish = () => {
       cellule.style.visibility = "";
-      cellule.classList.add("visitee"); // la forme devient translucide
+      // le texte réapparaît en fondu
+      const texte = cellule.querySelector(".calque-texte");
+      if (texte) {
+        texte.getAnimations().forEach((a) => {
+          if (a.effect.getKeyframes().some((k) => "opacity" in k)) a.cancel();
+        });
+        if (!reduireMouvement) {
+          texte.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: "ease-in" });
+        }
+      }
+      cellule.classList.add("visitee"); // la forme devient jaune
+      // petit rebond pour marquer le changement de couleur
+      if (!reduireMouvement) {
+        cellule.animate(
+          [{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }],
+          { duration: 400, easing: "ease-out" }
+        );
+      }
       memoriserVisitee(cellule.dataset.index);
       formeZoom.hidden = true;
       formeZoom.getAnimations().forEach((a) => a.cancel());
