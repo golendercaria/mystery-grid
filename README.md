@@ -63,3 +63,18 @@ python3 outils/generer-calques.py
 ```
 
 Le script repère les SVG qui ont un groupe `forms` et un groupe `TXT_VECTOR`.
+
+## Photos des pages de détail — `pages/N/` et `photos.js`
+
+Les photos de la case `data-index="N"` se rangent dans `pages/N/` (jpg, png, webp, gif, avif).
+Elles s'affichent dans un carrousel en cercle, qui passe à la suivante toutes les 3 s.
+Ordre : celui des noms de fichiers (numérique : 2.jpg avant 10.jpg).
+
+Les photos de plus de 2000 px sont copiées en version allégée dans `pages/_web/N/`
+(les originaux ne sont pas modifiés ; les GIF restent tels quels).
+
+**Après avoir ajouté, retiré ou renommé des photos, relancer :**
+
+```sh
+python3 outils/generer-photos.py
+```

@@ -163,7 +163,113 @@ function remplirDetail(c, i) {
   detailNumero.textContent = `Mystère n°${String(i + 1).padStart(2, "0")}`;
   detailTitre.textContent = c.titre || "Titre à venir";
   detailTexte.textContent = c.texte || "";
+
+  // photos de la page (pages/N/, listées dans photos.js) : carrousel
+  const photos = (window.PHOTOS || {})[i] || [];
+  detail.classList.toggle("avec-photos", photos.length > 0);
+  conteneurPhotos.hidden = photos.length === 0;
+  if (!photos.length) return;
+
+  // rappel du motif cliqué, dans ses couleurs
+  carrouselMotif.src = DOSSIER_FORMES + encodeURIComponent(c.forme);
+  carrouselMotif.style.setProperty("--rotation", `${c.rotation || 0}deg`);
+  carrouselMotif.style.setProperty("--echelle", c.echelle || 1);
+
+  carrousel.photos = photos;
+  carrousel.index = 0;
+  construireCarrousel(photos);
+  montrerPhoto(0);
 }
+
+// --- Carrousel des photos ---
+const conteneurPhotos = document.getElementById("detail-photos");
+const carrouselMotif = document.getElementById("carrousel-motif");
+const carrouselScene = document.getElementById("carrousel-scene");
+const carrouselCompteur = document.getElementById("carrousel-compteur");
+const carrousel = { photos: [], index: -1 };
+
+const CARROUSEL_INTERVALLE = 3000; // ms : passage automatique à la photo suivante
+const CARROUSEL_PAS_MAX = 40; // degrés max entre deux photos sur le cercle
+
+// une photo par élément, disposées sur un cercle vu de face (calcul dans placerPhotos)
+function construireCarrousel(photos) {
+  carrouselScene.querySelectorAll(".carrousel-photo").forEach((el) => el.remove());
+  photos.forEach((src, k) => {
+    const el = document.createElement("div");
+    el.className = "carrousel-photo";
+    const img = document.createElement("img");
+    img.alt = "";
+    img.src = src;
+    el.appendChild(img);
+    // clic : sur une photo de côté → elle vient devant ; sur celle de devant → la suivante
+    el.addEventListener("click", () =>
+      montrerPhoto(k === carrousel.index ? k + 1 : k, true)
+    );
+    carrouselScene.appendChild(el);
+  });
+}
+
+// place chaque photo sur le cercle selon son écart avec la photo de devant
+function placerPhotos() {
+  const els = carrouselScene.querySelectorAll(".carrousel-photo");
+  const n = els.length;
+  if (!n) return;
+  const { width: L, height: H } = carrouselScene.getBoundingClientRect();
+  const largeur = Math.min(L * 0.55, H * 1.5); // taille de la photo de devant
+  const pas = Math.min(360 / n, CARROUSEL_PAS_MAX) * (Math.PI / 180);
+  // rayon : deux photos voisines se chevauchent un peu
+  const rayon = (largeur * 0.85) / (2 * Math.sin(pas / 2));
+  carrouselScene.style.setProperty("--largeur", `${largeur}px`);
+
+  els.forEach((el, k) => {
+    let d = (k - carrousel.index) % n; // écart le plus court, à gauche ou à droite
+    if (d > n / 2) d -= n;
+    if (d < -n / 2) d += n;
+    const angle = d * pas;
+    const x = rayon * Math.sin(angle);
+    const z = rayon * (Math.cos(angle) - 1);
+    const derriere = Math.abs(angle) > Math.PI * 0.6; // côté caché du cercle
+    el.style.transform = `translateX(${x}px) translateZ(${z}px) rotateY(${angle}rad)`;
+    el.style.opacity = derriere ? 0 : [1, 1, 0.6][Math.abs(d)] ?? 0.3; // voisines opaques, plus loin en fondu
+    el.style.zIndex = 100 - Math.abs(d);
+    el.style.pointerEvents = derriere ? "none" : "";
+    el.classList.toggle("devant", d === 0);
+  });
+}
+
+function montrerPhoto(k, parUtilisateur = false) {
+  const n = carrousel.photos.length;
+  if (!n) return;
+  k = (k + n) % n; // boucle : après la dernière, la première
+  carrousel.index = k;
+  placerPhotos();
+
+  carrouselCompteur.textContent = `${k + 1} / ${n}`;
+  // un choix de l'utilisateur relance le compte à rebours
+  if (parUtilisateur) relancerDefilement();
+}
+
+// défilement automatique : toutes les 3 s (en pause si l'onglet est caché)
+let minuteurCarrousel = null;
+function relancerDefilement() {
+  clearInterval(minuteurCarrousel);
+  if (carrousel.photos.length < 2) return;
+  carrouselBas.style.setProperty("--intervalle", `${CARROUSEL_INTERVALLE}ms`);
+  carrouselBas.classList.remove("compte");
+  void carrouselBas.offsetWidth; // relance la barre de progression
+  carrouselBas.classList.add("compte");
+  minuteurCarrousel = setInterval(() => {
+    if (etape() !== "detail" || document.hidden) return;
+    montrerPhoto(carrousel.index + 1);
+    relancerDefilement();
+  }, CARROUSEL_INTERVALLE);
+}
+function arreterDefilement() {
+  clearInterval(minuteurCarrousel);
+}
+
+const carrouselBas = document.getElementById("carrousel-bas");
+addEventListener("resize", placerPhotos);
 
 // Place la copie de la forme exactement sur la case et renvoie l'échelle finale.
 function placerCopie(cellule) {
@@ -243,6 +349,10 @@ function agrandir(cellule) {
     detail.classList.add("actif");
     changerEtape("detail");
     boutonRetour.focus({ preventScroll: true });
+    if (carrousel.photos.length && !conteneurPhotos.hidden) {
+      placerPhotos(); // la page est maintenant à sa taille réelle
+      relancerDefilement();
+    }
   };
 }
 
@@ -250,6 +360,7 @@ function fermerDetail() {
   if (etape() !== "detail") return;
   changerEtape("transition");
   const cellule = celluleOuverte;
+  arreterDefilement();
 
   // 1. le contenu du détail s'efface (l'aplat, de la même couleur, reste dessous)
   detail.classList.remove("actif");
@@ -358,6 +469,10 @@ document.addEventListener("keydown", (e) => {
     entrerDansLeSysteme();
   }
   if (e.key === "Escape") fermerDetail();
+  if (etape() === "detail" && carrousel.photos.length && !conteneurPhotos.hidden) {
+    if (e.key === "ArrowRight") montrerPhoto(carrousel.index + 1, true);
+    if (e.key === "ArrowLeft") montrerPhoto(carrousel.index - 1, true);
+  }
 });
 intro.addEventListener("click", entrerDansLeSysteme);
 boutonRetour.addEventListener("click", fermerDetail);
