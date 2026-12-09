@@ -78,3 +78,10 @@ Les photos de plus de 2000 px sont copiées en version allégée dans `pages/_we
 ```sh
 python3 outils/generer-photos.py
 ```
+
+### Composition par familles
+
+Avec `"photos": "familles"` sur une case de `grid.js` (ex. la case 10), les photos sont
+groupées par famille d'après le début de leur nom (`Betty1.jpg`, `Betty2.jpg`… = « Betty »)
+et affichées une famille à la fois, en quinconce sur deux rangées, l'une après l'autre.
+**Espace** ou **→** passe à la famille suivante (← la précédente, un clic aussi).

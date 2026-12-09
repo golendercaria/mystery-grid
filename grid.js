@@ -8,6 +8,10 @@
 //   "titre" et "texte" (contenu de la page de détail),
 //   "texteTourne" : le texte de la forme tourne lentement sur lui-même
 //   (secondes par tour complet).
+//   "photos": "familles" : les photos de pages/N/ sont groupées par famille (début du
+//   nom de fichier : Betty1.jpg, Betty2.jpg… = famille "Betty") et affichées une famille
+//   à la fois, en quinconce ; espace ou → passe à la famille suivante.
+//   Sans cette option : carrousel.
 //
 // Le texte des formes est séparé de la forme dans assets/calques/ (voir calques.js,
 // généré par : python3 outils/generer-calques.py).
@@ -54,7 +58,7 @@ window.GRILLE = {
     { "forme": "09.svg" },
     { "forme": "10.svg" },
 
-    { "forme": "11.svg" },
+    { "forme": "11.svg", "photos": "familles" },
     { "forme": "12.svg" },
     { "forme": "13.svg" },
     { "forme": "14.svg", "texteTourne": 30 },

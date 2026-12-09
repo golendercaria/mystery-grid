@@ -378,6 +378,112 @@ kbd {
   to { transform: scaleX(1); }
 }
 
+/* --- Composition par familles : une famille à la fois, photos en quinconce --- */
+#composition {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  cursor: pointer;
+}
+
+/* quinconce sur toute la largeur : chaque visuel est placé par main.js (placerFamille)
+   d'après ses proportions — premier contre le bord gauche, dernier contre le bord droit,
+   les deux rangées resserrées autour de l'axe horizontal central */
+.famille {
+  grid-area: 1 / 1;
+  position: relative;
+  min-height: 0;
+  margin: 0 2vw;
+}
+
+.famille-photo {
+  position: absolute;
+}
+
+.famille-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* tant que les visuels ne sont pas placés, rien n'apparaît */
+.famille:not(.prete) .famille-photo {
+  visibility: hidden;
+  animation-play-state: paused;
+}
+
+/* apparition l'une après l'autre */
+.famille-photo {
+  animation: famille-apparition 0.8s cubic-bezier(.2, .9, .3, 1.15) var(--delai, 0ms) both;
+}
+
+/* les photos du haut tombent, celles du bas montent */
+@keyframes famille-apparition {
+  from {
+    opacity: 0;
+    translate: 0 -60px;
+    scale: 0.85;
+    rotate: -3deg;
+  }
+}
+
+.famille-photo:nth-child(even) {
+  animation-name: famille-apparition-bas;
+}
+
+@keyframes famille-apparition-bas {
+  from {
+    opacity: 0;
+    translate: 0 60px;
+    scale: 0.85;
+    rotate: 3deg;
+  }
+}
+
+/* la famille précédente s'efface en glissant */
+.famille.sortie {
+  pointer-events: none;
+}
+
+.famille.sortie .famille-photo {
+  animation: famille-sortie 0.5s ease-in calc(var(--k) * 60ms) both;
+}
+
+@keyframes famille-sortie {
+  to {
+    opacity: 0;
+    translate: -80px 0;
+    scale: 0.9;
+  }
+}
+
+#composition[hidden],
+#carrousel-scene[hidden] {
+  display: none;
+}
+
+#composition-nom {
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+#composition-compteur {
+  font-variant-numeric: tabular-nums;
+}
+
+.composition-aide {
+  opacity: 0.6;
+}
+
+.composition-aide kbd {
+  border-color: rgba(0, 0, 0, 0.35);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+}
+
 #carrousel-bas {
   display: grid;
   justify-items: center;
@@ -467,7 +573,9 @@ kbd {
   #detail .detail-contenu > * {
     transition: none;
   }
-  .indice {
+  .indice,
+  .famille-photo,
+  .famille.sortie .famille-photo {
     animation: none;
   }
 }

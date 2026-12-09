@@ -175,10 +175,177 @@ function remplirDetail(c, i) {
   carrouselMotif.style.setProperty("--rotation", `${c.rotation || 0}deg`);
   carrouselMotif.style.setProperty("--echelle", c.echelle || 1);
 
+  // composition par familles : préparée ici, lancée quand la page est ouverte
+  const familles = c.photos === "familles";
+  conteneurPhotos.classList.toggle("familles", familles);
+  composition.hidden = !familles;
+  carrouselScene.hidden = familles;
+  carrouselCompteur.hidden = familles;
+  composition.replaceChildren();
+  if (familles) {
+    composition.familles = grouperParFamille(photos);
+    composition.index = -1;
+    carrousel.photos = [];
+    carrouselScene.querySelectorAll(".carrousel-photo").forEach((el) => el.remove());
+    return;
+  }
+  composition.familles = [];
+
   carrousel.photos = photos;
   carrousel.index = 0;
   construireCarrousel(photos);
   montrerPhoto(0);
+}
+
+// --- Composition par familles (option "photos": "familles" dans grid.js) ---
+const composition = document.getElementById("composition");
+const COMPOSITION_DELAI = 350; // ms entre l'apparition de deux photos d'une famille
+
+// famille = nom du fichier sans son numéro final ("Hoer3.jpg" → "Hoer")
+function grouperParFamille(photos) {
+  const familles = new Map();
+  photos.forEach((src) => {
+    const nom = decodeURIComponent(src.split("/").pop()).replace(/\.[^.]*$/, "");
+    const famille = nom.replace(/[\s_-]*\d+$/, "") || nom;
+    if (!familles.has(famille)) familles.set(famille, []);
+    familles.get(famille).push(src);
+  });
+  return [...familles].map(([nom, photos]) => ({ nom, photos }));
+}
+
+const COMPOSITION_HAUTEUR_MAX = 0.8; // hauteur max d'un visuel (part de la zone)
+const COMPOSITION_INTERVALLE = 10000; // ms avant de passer automatiquement à la série suivante
+const COMPOSITION_ESPACE = 16; // px minimum entre deux visuels voisins
+const COMPOSITION_RESSERREMENT = 0.35; // jusqu'où les rangées se croisent (part de la hauteur des visuels)
+
+// quinconce sur toute la largeur : les centres sont répartis régulièrement entre le bord
+// gauche (premier visuel) et le bord droit (dernier) ; 0, 2, 4… au-dessus de l'axe
+// horizontal central, 1, 3… en dessous
+function calculerPlan(ratios, hMax, lMax, L) {
+  const n = ratios.length;
+  const tailles = ratios.map((r) => {
+    let h = hMax;
+    let l = h * r;
+    if (l > lMax) [l, h] = [lMax, lMax / r];
+    return { l, h };
+  });
+  const premier = tailles[0].l / 2;
+  const dernier = L - tailles[n - 1].l / 2;
+  const boites = tailles.map(({ l, h }, j) => {
+    const centre = n === 1 ? L / 2 : premier + ((dernier - premier) * j) / (n - 1);
+    return { l, h, gauche: centre - l / 2, droite: centre + l / 2, haut: j % 2 === 0 };
+  });
+
+  // les deux rangées se rapprochent du centre et peuvent se croiser sur l'axe :
+  // le haut descend, le bas monte, tant que deux visuels ne se chevauchent pas
+  const hMoyen = tailles.reduce((s, t) => s + t.h, 0) / n;
+  let croisement = hMoyen * COMPOSITION_RESSERREMENT;
+  for (const a of boites.filter((b) => b.haut)) {
+    for (const b of boites.filter((b) => !b.haut)) {
+      if (a.gauche < b.droite + COMPOSITION_ESPACE && b.gauche < a.droite + COMPOSITION_ESPACE) {
+        croisement = -COMPOSITION_ESPACE / 2;
+      }
+    }
+  }
+  return { boites, croisement, hMaxi: Math.max(...tailles.map((t) => t.h)) };
+}
+
+function placerFamille(groupe) {
+  const items = [...groupe.querySelectorAll(".famille-photo")];
+  const n = items.length;
+  const { width: L, height: H } = groupe.getBoundingClientRect();
+  if (!n || !L || !H) return;
+  const ratios = items.map((it) => {
+    const img = it.querySelector("img");
+    return img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1.4;
+  });
+  // largeur max : deux visuels d'une même rangée ne doivent pas se toucher
+  const parRangee = Math.ceil(n / 2);
+  const lMax = n === 1 ? L : (L - (parRangee - 1) * COMPOSITION_ESPACE) / parRangee;
+
+  // on essaie les visuels du plus grand au plus petit : on garde la première taille
+  // où tout tient dans la zone sans chevauchement
+  let plan;
+  for (let part = COMPOSITION_HAUTEUR_MAX; part >= 0.3; part -= 0.02) {
+    plan = calculerPlan(ratios, n === 1 ? H : H * part, lMax, L);
+    const hauteurTotale = n === 1 ? plan.hMaxi : 2 * plan.hMaxi - 2 * plan.croisement;
+    if (hauteurTotale <= H) break;
+  }
+  const { boites, croisement } = plan;
+
+  const axe = H / 2;
+  items.forEach((it, j) => {
+    const { l, h, gauche, haut } = boites[j];
+    it.style.width = `${l}px`;
+    it.style.height = `${h}px`;
+    it.style.left = `${gauche}px`;
+    if (n === 1) it.style.top = `${axe - h / 2}px`;
+    else if (haut) it.style.top = `${axe + croisement - h}px`; // bord inférieur sous l'axe
+    else it.style.top = `${axe - croisement}px`; // bord supérieur au-dessus de l'axe
+  });
+}
+
+addEventListener("resize", () => {
+  composition.querySelectorAll(".famille:not(.sortie)").forEach(placerFamille);
+});
+
+// défilement automatique des séries (en pause si l'onglet est caché)
+let minuteurFamilles = null;
+function relancerFamilles() {
+  clearInterval(minuteurFamilles);
+  if (composition.familles.length < 2) return;
+  minuteurFamilles = setInterval(() => {
+    if (etape() !== "detail" || document.hidden) return;
+    montrerFamille(composition.index + 1);
+  }, COMPOSITION_INTERVALLE);
+}
+
+function montrerFamille(k, parUtilisateur = false) {
+  const total = composition.familles.length;
+  if (!total) return;
+  k = (k + total) % total; // après la dernière famille, on revient à la première
+  if (k === composition.index) return;
+  composition.index = k;
+  const famille = composition.familles[k];
+
+  // la famille affichée s'en va…
+  composition.querySelectorAll(".famille:not(.sortie)").forEach((el) => {
+    el.classList.add("sortie");
+    setTimeout(() => el.remove(), 900);
+  });
+
+  // …et la nouvelle apparaît photo par photo, en quinconce (une en haut, une en bas…)
+  const groupe = document.createElement("div");
+  groupe.className = "famille";
+
+  famille.photos.forEach((src, j) => {
+    const item = document.createElement("div");
+    item.className = "famille-photo";
+    item.style.setProperty("--k", j);
+    item.style.setProperty("--delai", `${j * COMPOSITION_DELAI + 250}ms`);
+    const img = document.createElement("img");
+    img.alt = "";
+    img.src = src;
+    item.appendChild(img);
+    groupe.appendChild(item);
+  });
+  composition.appendChild(groupe);
+  if (parUtilisateur) relancerFamilles(); // un choix relance le compte à rebours de 10 s
+  // placement une fois les proportions des visuels connues
+  Promise.all(
+    [...groupe.querySelectorAll("img")].map((img) =>
+      img.complete
+        ? null
+        : new Promise((ok) => {
+            img.addEventListener("load", ok, { once: true });
+            img.addEventListener("error", ok, { once: true });
+          })
+    )
+  ).then(() => {
+    placerFamille(groupe);
+    groupe.classList.add("prete");
+  });
+
 }
 
 // --- Carrousel des photos ---
@@ -353,6 +520,10 @@ function agrandir(cellule) {
       placerPhotos(); // la page est maintenant à sa taille réelle
       relancerDefilement();
     }
+    if (composition.familles.length && !composition.hidden) {
+      montrerFamille(0);
+      relancerFamilles();
+    }
   };
 }
 
@@ -361,6 +532,7 @@ function fermerDetail() {
   changerEtape("transition");
   const cellule = celluleOuverte;
   arreterDefilement();
+  clearInterval(minuteurFamilles);
 
   // 1. le contenu du détail s'efface (l'aplat, de la même couleur, reste dessous)
   detail.classList.remove("actif");
@@ -469,6 +641,14 @@ document.addEventListener("keydown", (e) => {
     entrerDansLeSysteme();
   }
   if (e.key === "Escape") fermerDetail();
+  if (etape() === "detail" && composition.familles.length && !composition.hidden) {
+    if (e.code === "Space" || e.key === "ArrowRight") {
+      e.preventDefault();
+      document.activeElement?.blur(); // espace ne doit pas « cliquer » le bouton Retour
+      montrerFamille(composition.index + 1, true);
+    }
+    if (e.key === "ArrowLeft") montrerFamille(composition.index - 1, true);
+  }
   if (etape() === "detail" && carrousel.photos.length && !conteneurPhotos.hidden) {
     if (e.key === "ArrowRight") montrerPhoto(carrousel.index + 1, true);
     if (e.key === "ArrowLeft") montrerPhoto(carrousel.index - 1, true);
@@ -478,3 +658,4 @@ intro.addEventListener("click", entrerDansLeSysteme);
 boutonRetour.addEventListener("click", fermerDetail);
 
 chargerGrille();
+composition.addEventListener("click", () => montrerFamille(composition.index + 1, true));

@@ -13,6 +13,10 @@ window.CALQUES = {
     "forme": "assets/calques/07-forme.svg",
     "texte": "assets/calques/07-texte.svg"
   },
+  "08.svg": {
+    "forme": "assets/calques/08-forme.svg",
+    "texte": "assets/calques/08-texte.svg"
+  },
   "11.svg": {
     "forme": "assets/calques/11-forme.svg",
     "texte": "assets/calques/11-texte.svg"
