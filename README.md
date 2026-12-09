@@ -70,9 +70,6 @@ Les photos de la case `data-index="N"` se rangent dans `pages/N/` (jpg, png, web
 Elles s'affichent dans un carrousel en cercle, qui passe à la suivante toutes les 3 s.
 Ordre : celui des noms de fichiers (numérique : 2.jpg avant 10.jpg).
 
-Les photos de plus de 2000 px sont copiées en version allégée dans `pages/_web/N/`
-(les originaux ne sont pas modifiés ; les GIF restent tels quels).
-
 **Après avoir ajouté, retiré ou renommé des photos, relancer :**
 
 ```sh
