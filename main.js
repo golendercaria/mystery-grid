@@ -202,6 +202,11 @@ function remplirDetail(c, i) {
       return img;
     })
   );
+  // étagère : livres posés sur une tablette (placement en JS, animations en CSS)
+  const enEtagere = c.photos === "etagere" && c.etagere;
+  etagereEl.hidden = !enEtagere;
+  etagereEl.replaceChildren();
+  if (enEtagere) construireEtagere(c.etagere, i);
   // pile de cartes (lancée quand la page est ouverte)
   const enPile = c.photos === "pile";
   pileEl.hidden = !enPile;
@@ -214,11 +219,12 @@ function remplirDetail(c, i) {
   conteneurPhotos.classList.toggle("familles", familles);
   composition.hidden = !familles;
   alignes.hidden = !cote;
-  carrouselScene.hidden = familles || cote || tuiles || enPile || enScene;
+  carrouselScene.hidden = familles || cote || tuiles || enPile || enScene || enEtagere;
   // une seule photo : elle flotte doucement (CSS), sans compteur ni défilement
   carrouselScene.classList.toggle("unique", photos.length === 1);
   // une seule photo : pas de compteur ni de défilement, juste la photo
-  carrouselCompteur.hidden = familles || cote || tuiles || enPile || enScene || photos.length < 2;
+  carrouselCompteur.hidden =
+    familles || cote || tuiles || enPile || enScene || enEtagere || photos.length < 2;
   composition.replaceChildren();
   alignes.replaceChildren(
     ...(cote ? photos : []).map((src, k) => {
@@ -231,7 +237,7 @@ function remplirDetail(c, i) {
     rognerSvg(alignes);
     animerBulles();
   }
-  if (familles || cote || tuiles || enPile || enScene) {
+  if (familles || cote || tuiles || enPile || enScene || enEtagere) {
     composition.familles = familles ? grouperParFamille(photos) : [];
     composition.index = -1;
     carrousel.photos = [];
@@ -254,6 +260,127 @@ const alignes = document.getElementById("alignes");
 const sceneEl = document.getElementById("scene");
 const SCENE_DELAI = 160; // ms entre l'arrivée de deux images
 
+// --- Étagère ("photos": "etagere") ---
+const etagereEl = document.getElementById("etagere");
+
+function construireEtagere(config, i) {
+  const scene = document.createElement("div");
+  scene.className = "etagere-scene";
+  const charger = (nom, classe) => {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.className = classe;
+    img.src = `pages/${i}/${nom}`;
+    scene.appendChild(img);
+    return img;
+  };
+  const tablette = charger(config.tablette, "tablette");
+  const livres = config.livres.map((l) => {
+    const img = charger(l.image, "livre");
+    if (l.x !== undefined) img.dataset.x = l.x; // (img.x existe déjà et n'est pas modifiable)
+    return img;
+  });
+  etagereEl.appendChild(scene);
+  const images = [tablette, ...livres];
+  Promise.all(
+    images.map((img) =>
+      img.complete
+        ? null
+        : new Promise((ok) => {
+            img.addEventListener("load", ok, { once: true });
+            img.addEventListener("error", ok, { once: true });
+          })
+    )
+  ).then(() => {
+    etagereEl.donnees = {
+      tablette,
+      livres,
+      enfoncement: config.enfoncement || 0,
+      ecart: config.ecart ?? 1,
+    };
+    placerEtagere();
+  });
+}
+
+// tout est calculé en pixels de l'image de la tablette, puis mis à l'échelle de l'écran
+function placerEtagere() {
+  const d = etagereEl.donnees;
+  if (!d || etagereEl.hidden || !d.tablette.isConnected) return;
+  const W = d.tablette.naturalWidth;
+  const hTab = d.tablette.naturalHeight;
+  const hLivres = Math.max(...d.livres.map((l) => l.naturalHeight));
+  const H = hLivres + hTab - d.enfoncement;
+  const { width: L, height: Hz } = etagereEl.getBoundingClientRect();
+  const k = Math.min((L * 0.9) / W, (Hz * 0.92) / H);
+  const scene = d.tablette.parentElement;
+  Object.assign(scene.style, { width: `${W * k}px`, height: `${H * k}px` });
+  Object.assign(d.tablette.style, { left: "0", top: `${(H - hTab) * k}px`, width: `${W * k}px` });
+  const sol = H - hTab + d.enfoncement; // bas des livres
+  // livres serrés les uns contre les autres, l'ensemble centré sur la tablette
+  const largeurRang =
+    d.livres.reduce((s, l) => s + l.naturalWidth, 0) + d.ecart * (d.livres.length - 1);
+  let x = (W - largeurRang) / 2;
+  d.livres.forEach((l) => {
+    const gauche = l.dataset.x !== undefined ? Number(l.dataset.x) : x;
+    x = gauche + l.naturalWidth + d.ecart;
+    Object.assign(l.style, {
+      left: `${gauche * k}px`,
+      top: `${(sol - l.naturalHeight) * k}px`,
+      width: `${l.naturalWidth * k}px`,
+    });
+  });
+  d.echelle = k;
+  scene.classList.add("prete");
+}
+addEventListener("resize", placerEtagere);
+
+// un livre choisi au hasard glisse hors du rang ; après une attente, il rentre pendant
+// qu'un autre sort à sa place, en même temps ; nouvelle attente ; etc.
+const ETAGERE_DEMARRAGE = 500; // ms avant le premier livre, une fois la page ouverte
+const ETAGERE_MOUVEMENT = 650; // ms pour sortir (ou rentrer)
+const ETAGERE_ATTENTE = 3000; // ms d'attente entre deux mouvements
+const ETAGERE_AVANCEE = 1; // jusqu'où le livre avance sur la tablette (part de "enfoncement")
+const ETAGERE_GROSSISSEMENT = 1.07; // le livre sorti paraît plus proche
+let minuteurEtagere = null;
+let livreSorti = null;
+
+// position « sorti » : la base avance sur le dessus de la tablette (sans la quitter)
+// et le livre grandit depuis sa base, comme s'il approchait
+function etatSorti() {
+  const d = etagereEl.donnees;
+  return { translate: `0 ${d.enfoncement * d.echelle * ETAGERE_AVANCEE}px`, scale: ETAGERE_GROSSISSEMENT };
+}
+const ETAT_RANGE = { translate: "0 0", scale: 1 };
+
+function bougerLivre(livre, sortir) {
+  const options = { duration: ETAGERE_MOUVEMENT, easing: "cubic-bezier(.45, 0, .25, 1)", fill: "forwards" };
+  livre.getAnimations().forEach((a) => a.cancel());
+  livre.style.zIndex = sortir ? 3 : 2; // le livre qui sort passe devant celui qui rentre
+  const etapes = sortir ? [ETAT_RANGE, etatSorti()] : [etatSorti(), ETAT_RANGE];
+  const anim = livre.animate(etapes, options);
+  if (!sortir) anim.finished.then(() => (livre.style.zIndex = "")).catch(() => {});
+}
+
+function cycleEtagere() {
+  const d = etagereEl.donnees;
+  if (etape() !== "detail" || etagereEl.hidden || !d?.tablette.isConnected) return;
+  if (!document.hidden) {
+    const choix = d.livres.filter((l) => l !== livreSorti);
+    const nouveau = choix[Math.floor(Math.random() * choix.length)];
+    if (livreSorti) bougerLivre(livreSorti, false); // rentre…
+    bougerLivre(nouveau, true); // …pendant que l'autre sort
+    livreSorti = nouveau;
+  }
+  minuteurEtagere = setTimeout(cycleEtagere, ETAGERE_MOUVEMENT + ETAGERE_ATTENTE);
+}
+
+function relancerEtagere() {
+  clearTimeout(minuteurEtagere);
+  livreSorti = null;
+  if (reduireMouvement) return;
+  minuteurEtagere = setTimeout(cycleEtagere, ETAGERE_DEMARRAGE);
+}
+
 // --- Pile de cartes ("photos": "pile") ---
 const pileEl = document.getElementById("pile");
 const PILE_INTERVALLE = 3000; // ms entre deux passages de carte
@@ -263,6 +390,7 @@ const pile = { cartes: [], minuteur: null, occupee: false };
 
 function construirePile(photos) {
   clearInterval(pile.minuteur);
+  clearTimeout(minuteurEtagere);
   pile.occupee = false;
   pile.cartes = photos.map((src, k) => {
     const carte = document.createElement("div");
@@ -823,6 +951,8 @@ function agrandir(cellule) {
     }
     if (mur.photos.length && !murTuiles.hidden) construireMur();
     if (pile.cartes.length && !pileEl.hidden) relancerPile();
+    placerEtagere(); // la page est maintenant à sa taille réelle
+    if (!etagereEl.hidden) relancerEtagere();
     if (composition.familles.length && !composition.hidden) {
       montrerFamille(0);
       relancerFamilles();

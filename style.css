@@ -471,6 +471,47 @@ kbd {
   to { opacity: 1; scale: 1; }
 }
 
+/* --- Étagère ("photos": "etagere") : livres posés sur une tablette --- */
+#etagere {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.etagere-scene {
+  position: relative;
+}
+
+.etagere-scene:not(.prete) {
+  visibility: hidden;
+}
+
+.etagere-scene img {
+  position: absolute;
+  height: auto;
+}
+
+/* un livre qui sort du rang grandit depuis sa base, posée sur la tablette */
+.etagere-scene .livre {
+  transform-origin: 50% 100%;
+}
+
+/* les livres sont déjà sur la tablette : l'ensemble apparaît d'un coup, en fondu */
+.etagere-scene img {
+  opacity: 1;
+}
+
+#detail.actif .etagere-scene.prete {
+  animation: etagere-apparition 0.4s ease-out 0.1s both;
+}
+
+@keyframes etagere-apparition {
+  from { opacity: 0; translate: 0 12px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
 /* --- Pile de cartes ("photos": "pile") --- */
 #pile {
   position: relative;
@@ -706,6 +747,7 @@ kbd {
   }
 }
 
+#etagere[hidden],
 #scene[hidden],
 #pile[hidden],
 #tuiles[hidden],
@@ -830,6 +872,7 @@ kbd {
   #detail.actif .carte-pile img,
   #carrousel-scene.unique .carrousel-photo img,
   #detail.actif #scene img,
+  #detail.actif .etagere-scene.prete,
   .famille-photo,
   .famille.sortie .famille-photo {
     animation: none;

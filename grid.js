@@ -22,6 +22,11 @@
 //   descente, zoom), position "left" / "right" / "top" / "bottom", "largeur" et
 //   "rotation" (inclinaison finale en degrés)
 //   (en vw / vh / % de l'écran ; une position négative fait déborder l'image de l'écran).
+//   "photos": "etagere" + "etagere": {...} : des livres posés sur une tablette.
+//   "tablette" (image), "livres" : [{ "image" }] rangés de gauche à droite, centrés sur
+//   la tablette ; "ecart" = pixels entre deux livres (négatif : ils se chevauchent) ;
+//   "enfoncement" = de combien de pixels le bas des livres descend sur la tablette.
+//   (Un livre peut avoir "x" : position imposée de son bord gauche, en pixels de la tablette.)
 //   Sans cette option : carrousel.
 //
 // Le texte des formes est séparé de la forme dans assets/calques/ (voir calques.js,
@@ -70,7 +75,24 @@ window.GRILLE = {
     { "forme": "10.svg" },
 
     { "forme": "11.svg", "photos": "familles" },
-    { "forme": "12.svg" },
+    {
+      "forme": "12.svg",
+      "photos": "etagere",
+      "etagere": {
+        "tablette": "00_Tablette.png",
+        "enfoncement": 17,
+        "ecart": -3,
+        "livres": [
+          { "image": "01_La_sante_de_demain.png" },
+          { "image": "02_Lorentzweiler.png" },
+          { "image": "03_Cebi.png" },
+          { "image": "04_Colmar_Berg.png" },
+          { "image": "05_Plus_leger_que_l_air.png" },
+          { "image": "06_CHL.png" },
+          { "image": "07_La_paix_inachevee.png" }
+        ]
+      }
+    },
     { "forme": "13.svg" },
     { "forme": "14.svg", "texteTourne": 30, "photos": "pile" },
     { "forme": "15.svg" },

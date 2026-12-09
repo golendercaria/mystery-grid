@@ -61,6 +61,17 @@ window.PHOTOS = {
     "pages/10/OCL3.jpg",
     "pages/10/OCL4.jpg"
   ],
+  "11": [
+    "pages/11/00_Tablette.png",
+    "pages/11/01_La_sante_de_demain.png",
+    "pages/11/02_Lorentzweiler.png",
+    "pages/11/03_Cebi.png",
+    "pages/11/04_Colmar_Berg.png",
+    "pages/11/05_Plus_leger_que_l_air.png",
+    "pages/11/06_CHL.png",
+    "pages/11/07_La_paix_inachevee.png",
+    "pages/11/exemple.png"
+  ],
   "13": [
     "pages/13/1.png",
     "pages/13/2.png",
