@@ -27,6 +27,13 @@
 //   la tablette ; "ecart" = pixels entre deux livres (négatif : ils se chevauchent) ;
 //   "enfoncement" = de combien de pixels le bas des livres descend sur la tablette.
 //   (Un livre peut avoir "x" : position imposée de son bord gauche, en pixels de la tablette.)
+// - "photos": "quiz" : un QCM, une question à la fois (pas besoin de photos). Avec
+//   "quiz" : [{ "question", "reponses" : ["…", "…", "…"], "bonne" : "A" | "B" | "C" | "D" }].
+//   Facultatif : "precision" (petite phrase sous la question) ; une réponse peut aussi être
+//   { "texte", "detail" } (titre en gras + précision en dessous).
+//   "code": true affiche les réponses en police de code.
+//   Une réponse { … } peut aussi avoir "icone" (un emoji affiché en grand devant le texte).
+// - "chrono" : durée du chrono de la page, en secondes (sinon 30 s).
 //   Sans cette option : carrousel.
 //
 // Le texte des formes est séparé de la forme dans assets/calques/ (voir calques.js,
@@ -62,7 +69,66 @@ window.GRILLE = {
     "14.svg": 0.455
   },
   "cases": [
-    { "forme": "01.svg", "titre": "Janvier", "texte": "Ce qui s'est passé…" },
+    {
+      "forme": "01.svg",
+      "photos": "quiz",
+      "chrono": 180,
+      "quiz": [
+        {
+          "question": "10.000.000 €, c’est quoi ?",
+          "reponses": [
+            "Le chiffre d’affaires du département digital",
+            "L’argent dépensé par le département digital chez Fischer",
+            "Le chiffre d’affaires généré par le plus gros e-shop qu’on a développé"
+          ],
+          "bonne": "C"
+        },
+        {
+          "question": "Et selon moi, quel est notre meilleur e‑shop, celui qu’on préfère, celui qu’on adore ?",
+          "precision": "Une réponse fausse entraînera un rendez-vous dans le bureau de Marc lundi.",
+          "reponses": [
+            "Drinx.lu",
+            "Le site des Éditions Guy Binsfeld",
+            "L’e‑shop de Bernard-Massard"
+          ],
+          "bonne": "B"
+        },
+        {
+          "question": "Combien de sites gérons-nous aujourd’hui ?",
+          "reponses": [
+            "1 seul, binsfeld.lu",
+            "Personne ne sait, le fichier Excel a planté en 2019",
+            "154"
+          ],
+          "bonne": "C"
+        },
+        {
+          "question": "Combien de fois le mot « urgent » est-il apparu dans les demandes reçues en 2026 ?",
+          "reponses": [
+            "0, les gens n’osent pas",
+            "Toutes. Toutes les demandes sont urgentes bien sûr.",
+            "8.942 (c’est le vrai chiffre)"
+          ],
+          "bonne": "B"
+        },
+        {
+          "question": "Trouvez l’intrus : quel langage n’a PAS cet animal comme mascotte ?",
+          "precision": "Les explications sont, bien entendu, toutes scientifiquement prouvées.",
+          "reponses": [
+            { "icone": "🐘", "texte": "PHP : un éléphant" },
+            { "icone": "🦀", "texte": "Rust : un crabe" },
+            { "icone": "🐧", "texte": "Python : un pingouin" },
+            { "icone": "🐳", "texte": "Docker : une baleine" }
+          ],
+          "bonne": "C"
+        },
+        {
+          "question": "Et enfin, quel est notre CMS préféré ?",
+          "reponses": ["WordPress", "Drupal", "Typo3"],
+          "bonne": "A"
+        }
+      ]
+    },
     { "forme": "02.svg" },
     { "forme": "03.svg" },
     { "forme": "04.svg" },

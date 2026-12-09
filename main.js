@@ -166,9 +166,16 @@ function remplirDetail(c, i) {
 
   // photos de la page (pages/N/, listées dans photos.js) : carrousel
   const photos = (window.PHOTOS || {})[i] || [];
-  detail.classList.toggle("avec-photos", photos.length > 0);
-  conteneurPhotos.hidden = photos.length === 0;
-  if (!photos.length) return;
+  // durée du chrono de cette page ("chrono" en secondes dans grid.js)
+  dureePage = c.chrono ? c.chrono * 1000 : DUREE_PAGE;
+  // quiz : une question à la fois (n'a pas besoin de photos)
+  const enQuiz = c.photos === "quiz" && Array.isArray(c.quiz);
+  quizEl.hidden = !enQuiz;
+  construireQuiz(enQuiz ? c.quiz : []);
+  const contenu = photos.length > 0 || enQuiz;
+  detail.classList.toggle("avec-photos", contenu);
+  conteneurPhotos.hidden = !contenu;
+  if (!contenu) return;
 
   // rappel du motif cliqué, dans ses couleurs
   const calqueMotif = (window.CALQUES || {})[c.forme];
@@ -219,12 +226,12 @@ function remplirDetail(c, i) {
   conteneurPhotos.classList.toggle("familles", familles);
   composition.hidden = !familles;
   alignes.hidden = !cote;
-  carrouselScene.hidden = familles || cote || tuiles || enPile || enScene || enEtagere;
+  carrouselScene.hidden = familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz;
   // une seule photo : elle flotte doucement (CSS), sans compteur ni défilement
   carrouselScene.classList.toggle("unique", photos.length === 1);
   // une seule photo : pas de compteur ni de défilement, juste la photo
   carrouselCompteur.hidden =
-    familles || cote || tuiles || enPile || enScene || enEtagere || photos.length < 2;
+    familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz || photos.length < 2;
   composition.replaceChildren();
   alignes.replaceChildren(
     ...(cote ? photos : []).map((src, k) => {
@@ -962,9 +969,122 @@ function agrandir(cellule) {
   };
 }
 
+// --- Quiz ("photos": "quiz") : QCM, une question à la fois, score à la fin ---
+const quizEl = document.getElementById("quiz");
+const LETTRES = ["A", "B", "C", "D"];
+const quiz = { questions: [], index: 0, score: 0, repondu: false };
+
+function construireQuiz(questions) {
+  quiz.questions = questions;
+  quiz.index = 0;
+  quiz.score = 0;
+  quizEl.replaceChildren();
+  if (questions.length) montrerQuestion();
+}
+
+function montrerQuestion() {
+  const q = quiz.questions[quiz.index];
+  const total = quiz.questions.length;
+  quiz.repondu = false;
+  const carte = document.createElement("div");
+  carte.className = "quiz-carte";
+  carte.innerHTML = `
+    <p class="quiz-numero">Question ${quiz.index + 1}/${total}</p>
+    <h2 class="quiz-question"></h2>
+    <p class="quiz-precision" hidden></p>
+    <ol class="quiz-reponses"></ol>
+    <button class="quiz-suivant" type="button" hidden>
+      ${quiz.index + 1 < total ? "Question suivante" : "Voir le score"} <span aria-hidden="true">→</span>
+    </button>`;
+  carte.querySelector(".quiz-question").textContent = q.question;
+  if (q.precision) {
+    const precision = carte.querySelector(".quiz-precision");
+    precision.textContent = q.precision;
+    precision.hidden = false;
+  }
+  const liste = carte.querySelector(".quiz-reponses");
+  q.reponses.forEach((reponse, k) => {
+    // une réponse : texte simple, ou { texte, detail }
+    const { texte, detail, icone } = typeof reponse === "string" ? { texte: reponse } : reponse;
+    const li = document.createElement("li");
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = q.code ? "quiz-reponse quiz-code" : "quiz-reponse";
+    bouton.dataset.lettre = LETTRES[k];
+    bouton.style.setProperty("--delai", `${k * 90 + 150}ms`);
+    bouton.innerHTML = `<span class="quiz-lettre">${LETTRES[k]}</span><span class="quiz-contenu"><span class="quiz-texte"></span></span>`;
+    bouton.querySelector(".quiz-texte").textContent = texte;
+    if (icone) {
+      const ic = document.createElement("span");
+      ic.className = "quiz-icone";
+      ic.setAttribute("aria-hidden", "true");
+      ic.textContent = icone;
+      bouton.querySelector(".quiz-lettre").after(ic);
+    }
+    if (detail) {
+      bouton.classList.add("avec-detail");
+      const d = document.createElement("span");
+      d.className = "quiz-detail";
+      d.textContent = detail;
+      bouton.querySelector(".quiz-contenu").append(d);
+    }
+    bouton.addEventListener("click", () => repondre(k));
+    li.append(bouton);
+    liste.append(li);
+  });
+  carte.querySelector(".quiz-suivant").addEventListener("click", questionSuivante);
+  quizEl.replaceChildren(carte);
+}
+
+function repondre(k) {
+  if (quiz.repondu) return;
+  quiz.repondu = true;
+  const q = quiz.questions[quiz.index];
+  const bonne = LETTRES.indexOf(String(q.bonne).toUpperCase());
+  const boutons = quizEl.querySelectorAll(".quiz-reponse");
+  boutons.forEach((b, n) => {
+    b.disabled = true;
+    if (n === bonne) b.classList.add("bonne");
+    else if (n === k) b.classList.add("fausse");
+    else b.classList.add("eteinte");
+  });
+  if (k === bonne) quiz.score++;
+  const suivant = quizEl.querySelector(".quiz-suivant");
+  suivant.hidden = false;
+  suivant.focus({ preventScroll: true });
+}
+
+function questionSuivante() {
+  if (!quiz.repondu) return;
+  quiz.index++;
+  if (quiz.index < quiz.questions.length) montrerQuestion();
+  else montrerScore();
+}
+
+function montrerScore() {
+  const total = quiz.questions.length;
+  const ratio = quiz.score / total;
+  const message =
+    ratio === 1 ? "Sans faute, bravo !" : ratio >= 0.5 ? "Pas mal du tout !" : ratio > 0 ? "On peut mieux faire…" : "Aïe. On en reparle à la machine à café.";
+  const carte = document.createElement("div");
+  carte.className = "quiz-carte quiz-fin";
+  carte.innerHTML = `
+    <p class="quiz-numero">Score</p>
+    <p class="quiz-score">${quiz.score}<span>/${total}</span></p>
+    <p class="quiz-message"></p>
+    <button class="quiz-suivant" type="button">Recommencer <span aria-hidden="true">↻</span></button>`;
+  carte.querySelector(".quiz-message").textContent = message;
+  carte.querySelector(".quiz-suivant").addEventListener("click", () => {
+    construireQuiz(quiz.questions);
+    quizEl.querySelector(".quiz-reponse")?.focus({ preventScroll: true });
+  });
+  quizEl.replaceChildren(carte);
+}
+
 // --- Chrono de page : compte à rebours en haut à droite ; il clignote sous 20 s, puis
 // « TIME OUT » et une image de assets/timeout/ apparaît
-const DUREE_PAGE = 30000; // ms sur une page avant « TIME OUT »
+const DUREE_PAGE = 30000; // ms sur une page avant « TIME OUT » (sauf "chrono" dans grid.js)
+let dureePage = DUREE_PAGE;
 const CHRONO_ALERTE = 20000; // ms restantes à partir desquelles le chrono clignote
 const popupTemps = document.getElementById("popup-temps");
 const imagePopup = popupTemps.querySelector("img");
@@ -1005,8 +1125,8 @@ function choisirImageTimeout() {
 
 function lancerMinuteurPage() {
   arreterMinuteurPage();
-  finChrono = performance.now() + DUREE_PAGE;
-  afficherChrono(DUREE_PAGE);
+  finChrono = performance.now() + dureePage;
+  afficherChrono(dureePage);
   chrono.classList.add("visible");
   minuteurChrono = setInterval(tickChrono, 200);
 }
@@ -1146,6 +1266,11 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key === "Escape") {
     fermerDetail();
+  }
+  if (etape() === "detail" && quiz.questions.length && !quizEl.hidden) {
+    const touche = e.key.toUpperCase();
+    const k = LETTRES.includes(touche) ? LETTRES.indexOf(touche) : "1234".indexOf(e.key);
+    if (!quiz.repondu && k >= 0 && k < (quiz.questions[quiz.index]?.reponses.length || 0)) repondre(k);
   }
   if (etape() === "detail" && pile.cartes.length && !pileEl.hidden) {
     if (e.code === "Space" || e.key === "ArrowRight") {

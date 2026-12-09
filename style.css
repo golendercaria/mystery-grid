@@ -588,6 +588,206 @@ kbd {
   to { opacity: 1; translate: 0 0; }
 }
 
+/* --- Quiz ("photos": "quiz") : QCM, une question à la fois --- */
+#quiz {
+  grid-row: 2;
+  width: min(100%, 860px);
+  display: grid;
+  align-content: center;
+}
+
+#quiz[hidden] {
+  display: none;
+}
+
+.quiz-carte {
+  display: grid;
+  gap: 1.5rem;
+  animation: quiz-entree 0.45s cubic-bezier(.2, .8, .3, 1) both;
+}
+
+@keyframes quiz-entree {
+  from { opacity: 0; translate: 0 24px; }
+}
+
+.quiz-numero {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.quiz-question {
+  margin: 0;
+  font-size: clamp(1.6rem, 3.6vw, 2.8rem);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.quiz-precision {
+  margin: -0.75rem 0 0;
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
+  font-style: italic;
+}
+
+.quiz-reponses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.quiz-reponse {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border: 2px solid #000;
+  border-radius: 999px;
+  background: #fff;
+  color: #000;
+  font: inherit;
+  font-size: clamp(1rem, 1.6vw, 1.25rem);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, opacity 0.2s, translate 0.15s;
+  animation: quiz-entree 0.4s cubic-bezier(.2, .8, .3, 1) var(--delai, 0ms) both;
+}
+
+.quiz-reponse:not(:disabled):hover,
+.quiz-reponse:focus-visible {
+  translate: 6px 0;
+  outline: none;
+}
+
+/* icône (emoji) devant le texte d'une réponse */
+.quiz-icone {
+  flex: none;
+  font-size: 2.2em;
+  line-height: 1;
+}
+
+/* réponses en code */
+.quiz-code .quiz-texte {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.95em;
+}
+
+/* réponse avec précision : titre en gras, précision plus petite en dessous */
+.quiz-contenu {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.quiz-reponse.avec-detail {
+  border-radius: 1.6rem;
+}
+
+.avec-detail .quiz-texte {
+  font-weight: 700;
+}
+
+.quiz-detail {
+  font-size: 0.8em;
+  line-height: 1.3;
+}
+
+.quiz-lettre {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.2em;
+  height: 2.2em;
+  border-radius: 50%;
+  background: #000;
+  color: #fff;
+  font-weight: 800;
+}
+
+.quiz-reponse:disabled {
+  cursor: default;
+}
+
+/* bonne réponse : jaune, avec un petit rebond */
+.quiz-reponse.bonne {
+  background: #fced2b;
+  animation: quiz-bonne 0.5s cubic-bezier(.3, 1.6, .5, 1);
+}
+
+@keyframes quiz-bonne {
+  40% { scale: 1.04; }
+}
+
+/* mauvaise réponse choisie : noire et barrée, avec une secousse */
+.quiz-reponse.fausse {
+  background: #000;
+  color: #fff;
+  animation: quiz-fausse 0.4s ease-in-out;
+}
+
+.quiz-reponse.fausse .quiz-texte {
+  text-decoration: line-through;
+}
+
+.quiz-reponse.fausse .quiz-lettre {
+  background: #fff;
+  color: #000;
+}
+
+@keyframes quiz-fausse {
+  20% { translate: -8px 0; }
+  40% { translate: 7px 0; }
+  60% { translate: -5px 0; }
+  80% { translate: 3px 0; }
+}
+
+.quiz-reponse.eteinte {
+  opacity: 0.35;
+}
+
+.quiz-suivant {
+  justify-self: end;
+  padding: 0.8rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: #000;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  animation: quiz-entree 0.3s ease-out both;
+}
+
+.quiz-fin {
+  justify-items: center;
+  text-align: center;
+}
+
+.quiz-fin .quiz-suivant {
+  justify-self: center;
+}
+
+.quiz-score {
+  margin: 0;
+  font-size: clamp(5rem, 16vw, 11rem);
+  font-weight: 900;
+  line-height: 0.9;
+}
+
+.quiz-score span {
+  font-size: 0.4em;
+}
+
+.quiz-message {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.4vw, 1.8rem);
+  font-weight: 700;
+}
+
 /* --- Pile de cartes ("photos": "pile") --- */
 #pile {
   position: relative;
@@ -824,6 +1024,7 @@ kbd {
 }
 
 #etagere[hidden],
+#quiz[hidden],
 #scene[hidden],
 #pile[hidden],
 #tuiles[hidden],
@@ -949,6 +1150,9 @@ kbd {
   #carrousel-scene.unique .carrousel-photo img,
   #detail.actif #scene img,
   #detail.actif .etagere-scene.prete,
+  .quiz-carte,
+  .quiz-reponse,
+  .quiz-suivant,
   .famille-photo,
   .famille.sortie .famille-photo {
     animation: none;
