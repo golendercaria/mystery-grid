@@ -32,6 +32,12 @@ window.PHOTOS = {
     "pages/10/OCL3.jpg",
     "pages/10/OCL4.jpg"
   ],
+  "13": [
+    "pages/13/1.png",
+    "pages/13/2.png",
+    "pages/13/3.png",
+    "pages/13/4.png"
+  ],
   "15": [
     "pages/15/1.svg",
     "pages/15/2.svg",
