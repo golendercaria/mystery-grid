@@ -962,8 +962,13 @@ function agrandir(cellule) {
   };
 }
 
-// --- Chrono de page : compte à rebours en haut à droite, puis « TIME OUT » ---
-const DUREE_PAGE = 10000; // ms sur une page avant « TIME OUT » (10 s pour tester, normalement 90000)
+// --- Chrono de page : compte à rebours en haut à droite ; il clignote sous 20 s, puis
+// « TIME OUT » et l'image assets/time.gif apparaît peu à peu (+10 % d'opacité par seconde)
+const DUREE_PAGE = 30000; // ms sur une page avant « TIME OUT »
+const CHRONO_ALERTE = 20000; // ms restantes à partir desquelles le chrono clignote
+const POPUP_GAIN = 0.1; // opacité gagnée par seconde par l'image de fin
+const popupTemps = document.getElementById("popup-temps");
+const imagePopup = popupTemps.querySelector("img");
 const chrono = document.getElementById("chrono");
 let finChrono = 0; // instant (performance.now) où le chrono atteint zéro
 let resteEnPause = null; // temps restant figé pendant que l'onglet est caché
@@ -976,11 +981,23 @@ function afficherChrono(reste) {
 
 function tickChrono() {
   const reste = finChrono - performance.now();
-  if (reste > 0) return afficherChrono(reste);
-  clearInterval(minuteurChrono);
-  minuteurChrono = null;
-  chrono.textContent = "TIME OUT";
-  chrono.classList.add("fini");
+  if (reste > 0) {
+    chrono.classList.toggle("alerte", reste <= CHRONO_ALERTE);
+    return afficherChrono(reste);
+  }
+  if (!chrono.classList.contains("fini")) {
+    chrono.textContent = "TIME OUT";
+    chrono.classList.remove("alerte");
+    chrono.classList.add("fini");
+    popupTemps.hidden = false;
+  }
+  // l'image gagne 5 % d'opacité par seconde écoulée depuis zéro
+  const secondes = Math.floor(-reste / 1000);
+  imagePopup.style.opacity = Math.min(1, secondes * POPUP_GAIN);
+  if (secondes * POPUP_GAIN >= 1) {
+    clearInterval(minuteurChrono);
+    minuteurChrono = null;
+  }
 }
 
 function lancerMinuteurPage() {
@@ -995,7 +1012,9 @@ function arreterMinuteurPage() {
   clearInterval(minuteurChrono);
   minuteurChrono = null;
   resteEnPause = null;
-  chrono.classList.remove("visible", "fini");
+  chrono.classList.remove("visible", "alerte", "fini");
+  popupTemps.hidden = true;
+  imagePopup.style.opacity = 0;
 }
 
 // onglet caché : le chrono s'arrête aussi

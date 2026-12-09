@@ -50,8 +50,10 @@
   <div id="voile" aria-hidden="true"></div>
 
   <section id="detail" class="ecran" aria-hidden="true">
-    <!-- chrono de la page ; à zéro il devient l'étiquette « TIME OUT » -->
+    <!-- chrono de la page : clignote sous 20 s ; à zéro il devient l'étiquette « TIME OUT » -->
     <p id="chrono" aria-live="off"></p>
+    <!-- à zéro : l'image apparaît, de plus en plus opaque (+10 % par seconde) -->
+    <div id="popup-temps" hidden aria-hidden="true"><img src="assets/time.gif" alt=""></div>
     <button id="retour" type="button">← Retour <kbd>échap</kbd></button>
     <div class="detail-contenu">
       <img id="detail-forme" alt="">
