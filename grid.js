@@ -16,6 +16,12 @@
 //   au hasard pour révéler les autres photos.
 //   "photos": "pile" : les visuels empilés comme un jeu de cartes ; celui du dessus
 //   repasse régulièrement sous la pile.
+//   "photos": "scene" + "scene": [...] : les images de pages/N/ tombent sur la page l'une
+//   après l'autre, dans l'ordre de la liste (la dernière passe par-dessus les autres).
+//   Pour chaque image : "image" (nom du fichier), "entree" (fondu, gauche, droite,
+//   descente, zoom), position "left" / "right" / "top" / "bottom", "largeur" et
+//   "rotation" (inclinaison finale en degrés)
+//   (en vw / vh / % de l'écran ; une position négative fait déborder l'image de l'écran).
 //   Sans cette option : carrousel.
 //
 // Le texte des formes est séparé de la forme dans assets/calques/ (voir calques.js,
@@ -72,7 +78,17 @@ window.GRILLE = {
     { "forme": "16.svg", "photos": "alignes" },
     { "forme": "17.svg" },
     { "forme": "18.svg" },
-    { "forme": "19.svg" },
+    {
+      "forme": "19.svg",
+      "photos": "scene",
+      "scene": [
+        { "image": "1.png", "entree": "fondu", "right": "5vw", "bottom": "4vh", "largeur": "20vw" },
+        { "image": "5.jpg", "entree": "gauche", "left": "-22vw", "top": "14vh", "largeur": "44vw", "rotation": -15 },
+        { "image": "3.png", "entree": "droite", "right": "0", "top": "5vh", "largeur": "36vw" },
+        { "image": "4.png", "entree": "descente", "left": "50vw", "top": "36vh", "largeur": "22vw" },
+        { "image": "2.png", "entree": "zoom", "left": "20vw", "top": "40vh", "largeur": "26vw" }
+      ]
+    },
     { "forme": "20.svg" }
   ]
 };

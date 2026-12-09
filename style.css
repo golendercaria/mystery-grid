@@ -400,6 +400,67 @@ kbd {
   to { transform: scaleX(1); }
 }
 
+/* --- Scène ("photos": "scene") : les images tombent sur toute la page --- */
+#scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden; /* une image peut déborder de l'écran (à moitié cachée) */
+}
+
+#detail-photos.en-scene #carrousel-motif {
+  position: relative;
+  z-index: 1;
+}
+
+#scene img {
+  position: absolute;
+  height: auto;
+  opacity: 0;
+  rotate: var(--rotation, 0deg); /* inclinaison finale ("rotation" dans grid.js) */
+}
+
+#detail.actif #scene img {
+  animation: 0.24s cubic-bezier(.2, .8, .25, 1) var(--delai, 0ms) both;
+}
+
+#detail.actif #scene .entree-fondu { animation-name: scene-fondu; animation-duration: 0.3s; }
+#detail.actif #scene .entree-gauche { animation-name: scene-gauche; }
+#detail.actif #scene .entree-droite { animation-name: scene-droite; }
+#detail.actif #scene .entree-descente { animation-name: scene-descente; }
+#detail.actif #scene .entree-zoom {
+  animation-name: scene-zoom;
+  animation-timing-function: cubic-bezier(.2, .9, .3, 1.25);
+}
+
+@keyframes scene-fondu {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* arrive depuis le bord gauche de l'écran */
+@keyframes scene-gauche {
+  from { opacity: 1; translate: -70vw 0; rotate: calc(var(--rotation, 0deg) - 6deg); }
+  to { opacity: 1; translate: 0 0; rotate: var(--rotation, 0deg); }
+}
+
+/* arrive depuis le bord droit de l'écran */
+@keyframes scene-droite {
+  from { opacity: 1; translate: 70vw 0; rotate: calc(var(--rotation, 0deg) + 6deg); }
+  to { opacity: 1; translate: 0 0; rotate: var(--rotation, 0deg); }
+}
+
+/* fondu en descendant de 100 px */
+@keyframes scene-descente {
+  from { opacity: 0; translate: 0 -100px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* fondu en grandissant */
+@keyframes scene-zoom {
+  from { opacity: 0; scale: 0.5; }
+  to { opacity: 1; scale: 1; }
+}
+
 /* --- Pile de cartes ("photos": "pile") --- */
 #pile {
   position: relative;
@@ -635,6 +696,7 @@ kbd {
   }
 }
 
+#scene[hidden],
 #pile[hidden],
 #tuiles[hidden],
 #alignes[hidden],
@@ -756,8 +818,15 @@ kbd {
   #detail.actif #alignes .aligne,
   #detail.actif .tuile,
   #detail.actif .carte-pile img,
+  #detail.actif #scene img,
   .famille-photo,
   .famille.sortie .famille-photo {
     animation: none;
+  }
+  /* sans animation d'entrée, ces visuels doivent être visibles d'emblée */
+  #detail.actif #alignes .aligne,
+  #detail.actif .tuile,
+  #detail.actif #scene img {
+    opacity: 1;
   }
 }

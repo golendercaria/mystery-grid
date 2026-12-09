@@ -183,6 +183,25 @@ function remplirDetail(c, i) {
   const familles = c.photos === "familles";
   // visuels côte à côte au milieu de la page (apparition gérée en CSS)
   const cote = c.photos === "alignes";
+  // scène : les images tombent sur la page (animations en CSS, à l'ouverture)
+  const enScene = c.photos === "scene" && Array.isArray(c.scene);
+  sceneEl.hidden = !enScene;
+  conteneurPhotos.classList.toggle("en-scene", enScene);
+  sceneEl.replaceChildren(
+    ...(enScene ? c.scene : []).map((el, k) => {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = `pages/${i}/${el.image}`;
+      img.className = `entree-${el.entree || "fondu"}`;
+      ["left", "right", "top", "bottom"].forEach((cote) => {
+        if (el[cote] !== undefined) img.style[cote] = el[cote];
+      });
+      img.style.width = el.largeur || "30vw";
+      if (el.rotation) img.style.setProperty("--rotation", `${el.rotation}deg`);
+      img.style.setProperty("--delai", `${k * SCENE_DELAI + 80}ms`);
+      return img;
+    })
+  );
   // pile de cartes (lancée quand la page est ouverte)
   const enPile = c.photos === "pile";
   pileEl.hidden = !enPile;
@@ -195,8 +214,8 @@ function remplirDetail(c, i) {
   conteneurPhotos.classList.toggle("familles", familles);
   composition.hidden = !familles;
   alignes.hidden = !cote;
-  carrouselScene.hidden = familles || cote || tuiles || enPile;
-  carrouselCompteur.hidden = familles || cote || tuiles || enPile;
+  carrouselScene.hidden = familles || cote || tuiles || enPile || enScene;
+  carrouselCompteur.hidden = familles || cote || tuiles || enPile || enScene;
   composition.replaceChildren();
   alignes.replaceChildren(
     ...(cote ? photos : []).map((src, k) => {
@@ -209,7 +228,7 @@ function remplirDetail(c, i) {
     rognerSvg(alignes);
     animerBulles();
   }
-  if (familles || cote || tuiles || enPile) {
+  if (familles || cote || tuiles || enPile || enScene) {
     composition.familles = familles ? grouperParFamille(photos) : [];
     composition.index = -1;
     carrousel.photos = [];
@@ -227,6 +246,10 @@ function remplirDetail(c, i) {
 // --- Composition par familles (option "photos": "familles" dans grid.js) ---
 const composition = document.getElementById("composition");
 const alignes = document.getElementById("alignes");
+
+// --- Scène ("photos": "scene") ---
+const sceneEl = document.getElementById("scene");
+const SCENE_DELAI = 160; // ms entre l'arrivée de deux images
 
 // --- Pile de cartes ("photos": "pile") ---
 const pileEl = document.getElementById("pile");
@@ -263,7 +286,8 @@ function placerCarte(carte, r, sortie = false) {
   const n = pile.cartes.length;
   carte.style.zIndex = sortie ? n + 1 : n - r;
   carte.style.transform = sortie
-    ? "translate(-50%, -50%) translateX(-75%) rotate(-12deg)"
+    ? // assez loin à gauche pour dégager toute la pile avant de repasser dessous
+      "translate(-50%, -50%) translateX(-112%) translateY(-3%) rotate(-10deg)"
     : `translate(-50%, -50%) translate(${r * 16}px, ${-r * 14}px) rotate(${carte.angle}deg) scale(${1 - r * 0.035})`;
 }
 

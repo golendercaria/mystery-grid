@@ -73,6 +73,13 @@ window.PHOTOS = {
     "pages/15/3.svg",
     "pages/15/4.svg"
   ],
+  "18": [
+    "pages/18/1.png",
+    "pages/18/2.png",
+    "pages/18/3.png",
+    "pages/18/4.png",
+    "pages/18/5.jpg"
+  ],
   "19": [
     "pages/19/0.png",
     "pages/19/1.png",
