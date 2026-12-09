@@ -962,8 +962,8 @@ function agrandir(cellule) {
   };
 }
 
-// --- Minuteur de page : au bout de 90 s, retour automatique à la grille ---
-const DUREE_PAGE = 90000; // ms passées sur une page avant le retour à la grille (90 s)
+// --- Minuteur de page : au bout de 90 s, une popup jaune apparaît ---
+const DUREE_PAGE = 10000; // ms passées sur une page avant la popup (10 s pour tester, normalement 90000)
 const barrePage = document.querySelector("#minuteur-page span");
 let animationPage = null;
 
@@ -974,13 +974,50 @@ function lancerMinuteurPage() {
     easing: "linear",
     fill: "forwards",
   });
-  animationPage.onfinish = () => fermerDetail();
+  animationPage.onfinish = afficherPopupFroid;
 }
 
 function arreterMinuteurPage() {
   animationPage?.cancel();
   animationPage = null;
+  clearTimeout(minuteurPopup);
+  popupFroid.hidden = true;
 }
+
+// popup « La nourriture va refroidir !! » : elle reste 5 s (ou jusqu'à un clic / Échap),
+// puis le minuteur de la page repart pour un tour
+const DUREE_POPUP = 5000; // ms d'affichage de la popup
+const popupFroid = document.getElementById("popup-froid");
+let minuteurPopup = null;
+
+function afficherPopupFroid() {
+  if (etape() !== "detail") return;
+  popupFroid.hidden = false;
+  clearTimeout(minuteurPopup);
+  minuteurPopup = setTimeout(fermerPopupFroid, DUREE_POPUP);
+}
+
+function fermerPopupFroid() {
+  clearTimeout(minuteurPopup);
+  if (popupFroid.hidden) return;
+  popupFroid.hidden = true;
+  if (etape() === "detail") lancerMinuteurPage(); // la barre se remplit et repart
+}
+popupFroid.addEventListener("click", fermerPopupFroid);
+
+// contour de la bulle : pointes irrégulières tout autour d'une ellipse (toujours les mêmes)
+(() => {
+  const POINTES = 16;
+  let graine = 7;
+  const hasard = () => ((graine = (graine * 9301 + 49297) % 233280) / 233280);
+  const points = [];
+  for (let k = 0; k < POINTES * 2; k++) {
+    const a = (k / (POINTES * 2)) * Math.PI * 2;
+    const r = k % 2 === 0 ? 0.97 + hasard() * 0.03 : 0.72 + hasard() * 0.08; // pointe / creux
+    points.push(`${(500 + Math.cos(a) * 490 * r).toFixed(1)},${(310 + Math.sin(a) * 300 * r).toFixed(1)}`);
+  }
+  popupFroid.querySelectorAll("polygon").forEach((p) => p.setAttribute("points", points.join(" ")));
+})();
 
 // onglet caché : le temps de la page s'arrête aussi
 document.addEventListener("visibilitychange", () => {
@@ -1104,7 +1141,11 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     entrerDansLeSysteme();
   }
-  if (e.key === "Escape") fermerDetail();
+  if (e.key === "Escape") {
+    // Échap ferme d'abord la popup, puis (une seconde fois) la page
+    if (!popupFroid.hidden) fermerPopupFroid();
+    else fermerDetail();
+  }
   if (etape() === "detail" && pile.cartes.length && !pileEl.hidden) {
     if (e.code === "Space" || e.key === "ArrowRight") {
       e.preventDefault();

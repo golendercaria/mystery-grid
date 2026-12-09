@@ -50,8 +50,19 @@
   <div id="voile" aria-hidden="true"></div>
 
   <section id="detail" class="ecran" aria-hidden="true">
-    <!-- temps restant sur la page : la barre se vide, puis retour automatique à la grille -->
+    <!-- temps restant sur la page : la barre se vide, puis une popup apparaît -->
     <div id="minuteur-page" aria-hidden="true"><span></span></div>
+    <!-- à la fin du temps de la page : rappel à l'ordre -->
+    <div id="popup-froid" hidden role="alert">
+      <div class="bulle">
+        <!-- bulle de BD « attention » à piques (pointes calculées dans main.js) -->
+        <svg class="bulle-fond" viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true">
+          <polygon class="bulle-ombre" />
+          <polygon class="bulle-forme" />
+        </svg>
+        <p>TIME IS OUT</p>
+      </div>
+    </div>
     <button id="retour" type="button">← Retour <kbd>échap</kbd></button>
     <div class="detail-contenu">
       <img id="detail-forme" alt="">
