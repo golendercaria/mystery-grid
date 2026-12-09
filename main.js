@@ -962,68 +962,50 @@ function agrandir(cellule) {
   };
 }
 
-// --- Minuteur de page : au bout de 90 s, une popup jaune apparaît ---
-const DUREE_PAGE = 10000; // ms passées sur une page avant la popup (10 s pour tester, normalement 90000)
-const barrePage = document.querySelector("#minuteur-page span");
-let animationPage = null;
+// --- Chrono de page : compte à rebours en haut à droite, puis « TIME OUT » ---
+const DUREE_PAGE = 10000; // ms sur une page avant « TIME OUT » (10 s pour tester, normalement 90000)
+const chrono = document.getElementById("chrono");
+let finChrono = 0; // instant (performance.now) où le chrono atteint zéro
+let resteEnPause = null; // temps restant figé pendant que l'onglet est caché
+let minuteurChrono = null;
+
+function afficherChrono(reste) {
+  const s = Math.ceil(reste / 1000);
+  chrono.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function tickChrono() {
+  const reste = finChrono - performance.now();
+  if (reste > 0) return afficherChrono(reste);
+  clearInterval(minuteurChrono);
+  minuteurChrono = null;
+  chrono.textContent = "TIME OUT";
+  chrono.classList.add("fini");
+}
 
 function lancerMinuteurPage() {
   arreterMinuteurPage();
-  animationPage = barrePage.animate([{ scale: "1 1" }, { scale: "0 1" }], {
-    duration: DUREE_PAGE,
-    easing: "linear",
-    fill: "forwards",
-  });
-  animationPage.onfinish = afficherPopupFroid;
+  finChrono = performance.now() + DUREE_PAGE;
+  afficherChrono(DUREE_PAGE);
+  chrono.classList.add("visible");
+  minuteurChrono = setInterval(tickChrono, 200);
 }
 
 function arreterMinuteurPage() {
-  animationPage?.cancel();
-  animationPage = null;
-  clearTimeout(minuteurPopup);
-  popupFroid.hidden = true;
+  clearInterval(minuteurChrono);
+  minuteurChrono = null;
+  resteEnPause = null;
+  chrono.classList.remove("visible", "fini");
 }
 
-// popup « La nourriture va refroidir !! » : elle reste 5 s (ou jusqu'à un clic / Échap),
-// puis le minuteur de la page repart pour un tour
-const DUREE_POPUP = 5000; // ms d'affichage de la popup
-const popupFroid = document.getElementById("popup-froid");
-let minuteurPopup = null;
-
-function afficherPopupFroid() {
-  if (etape() !== "detail") return;
-  popupFroid.hidden = false;
-  clearTimeout(minuteurPopup);
-  minuteurPopup = setTimeout(fermerPopupFroid, DUREE_POPUP);
-}
-
-function fermerPopupFroid() {
-  clearTimeout(minuteurPopup);
-  if (popupFroid.hidden) return;
-  popupFroid.hidden = true;
-  if (etape() === "detail") lancerMinuteurPage(); // la barre se remplit et repart
-}
-popupFroid.addEventListener("click", fermerPopupFroid);
-
-// contour de la bulle : pointes irrégulières tout autour d'une ellipse (toujours les mêmes)
-(() => {
-  const POINTES = 16;
-  let graine = 7;
-  const hasard = () => ((graine = (graine * 9301 + 49297) % 233280) / 233280);
-  const points = [];
-  for (let k = 0; k < POINTES * 2; k++) {
-    const a = (k / (POINTES * 2)) * Math.PI * 2;
-    const r = k % 2 === 0 ? 0.97 + hasard() * 0.03 : 0.72 + hasard() * 0.08; // pointe / creux
-    points.push(`${(500 + Math.cos(a) * 490 * r).toFixed(1)},${(310 + Math.sin(a) * 300 * r).toFixed(1)}`);
-  }
-  popupFroid.querySelectorAll("polygon").forEach((p) => p.setAttribute("points", points.join(" ")));
-})();
-
-// onglet caché : le temps de la page s'arrête aussi
+// onglet caché : le chrono s'arrête aussi
 document.addEventListener("visibilitychange", () => {
-  if (!animationPage) return;
-  if (document.hidden) animationPage.pause();
-  else animationPage.play();
+  if (!minuteurChrono) return;
+  if (document.hidden) resteEnPause = finChrono - performance.now();
+  else if (resteEnPause !== null) {
+    finChrono = performance.now() + resteEnPause;
+    resteEnPause = null;
+  }
 });
 
 function fermerDetail() {
@@ -1142,9 +1124,7 @@ document.addEventListener("keydown", (e) => {
     entrerDansLeSysteme();
   }
   if (e.key === "Escape") {
-    // Échap ferme d'abord la popup, puis (une seconde fois) la page
-    if (!popupFroid.hidden) fermerPopupFroid();
-    else fermerDetail();
+    fermerDetail();
   }
   if (etape() === "detail" && pile.cartes.length && !pileEl.hidden) {
     if (e.code === "Space" || e.key === "ArrowRight") {
