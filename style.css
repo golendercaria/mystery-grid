@@ -292,7 +292,7 @@ kbd {
 #popup-temps {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  z-index: 10;
   display: grid;
   place-items: center;
   pointer-events: none;
@@ -360,6 +360,9 @@ kbd {
 #detail-photos {
   position: absolute;
   inset: 0;
+  /* couche à part : les z-index internes (carrousel, pile, livres…) restent dessous
+     du bouton Retour, du chrono et de l'image de fin */
+  z-index: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
