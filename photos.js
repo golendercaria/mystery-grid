@@ -9,7 +9,8 @@ window.PHOTOS = {
     "pages/0/4.gif",
     "pages/0/5.jpg",
     "pages/0/6.jpg",
-    "pages/0/7.jpg"
+    "pages/0/7.jpg",
+    "pages/0/8.jpg"
   ],
   "6": [
     "pages/6/1.jpg",
@@ -43,7 +44,8 @@ window.PHOTOS = {
     "pages/7/1.jpg",
     "pages/7/2.jpg",
     "pages/7/3.jpg",
-    "pages/7/4.jpg"
+    "pages/7/4.jpg",
+    "pages/7/5.jpg"
   ],
   "10": [
     "pages/10/Betty1.jpg",

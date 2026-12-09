@@ -183,6 +183,10 @@ function remplirDetail(c, i) {
   const familles = c.photos === "familles";
   // visuels côte à côte au milieu de la page (apparition gérée en CSS)
   const cote = c.photos === "alignes";
+  // pile de cartes (lancée quand la page est ouverte)
+  const enPile = c.photos === "pile";
+  pileEl.hidden = !enPile;
+  construirePile(enPile ? photos : []);
   // mur de tuiles (lancé quand la page est ouverte)
   const tuiles = c.photos === "tuiles";
   murTuiles.hidden = !tuiles;
@@ -191,8 +195,8 @@ function remplirDetail(c, i) {
   conteneurPhotos.classList.toggle("familles", familles);
   composition.hidden = !familles;
   alignes.hidden = !cote;
-  carrouselScene.hidden = familles || cote || tuiles;
-  carrouselCompteur.hidden = familles || cote || tuiles;
+  carrouselScene.hidden = familles || cote || tuiles || enPile;
+  carrouselCompteur.hidden = familles || cote || tuiles || enPile;
   composition.replaceChildren();
   alignes.replaceChildren(
     ...(cote ? photos : []).map((src, k) => {
@@ -205,7 +209,7 @@ function remplirDetail(c, i) {
     rognerSvg(alignes);
     animerBulles();
   }
-  if (familles || cote || tuiles) {
+  if (familles || cote || tuiles || enPile) {
     composition.familles = familles ? grouperParFamille(photos) : [];
     composition.index = -1;
     carrousel.photos = [];
@@ -224,6 +228,83 @@ function remplirDetail(c, i) {
 const composition = document.getElementById("composition");
 const alignes = document.getElementById("alignes");
 
+// --- Pile de cartes ("photos": "pile") ---
+const pileEl = document.getElementById("pile");
+const PILE_INTERVALLE = 3000; // ms entre deux passages de carte
+const PILE_SORTIE = 550; // ms : la carte du dessus glisse hors de la pile
+const PILE_RETOUR = 650; // ms : elle repasse dessous, les autres avancent
+const pile = { cartes: [], minuteur: null, occupee: false };
+
+function construirePile(photos) {
+  clearInterval(pile.minuteur);
+  pile.occupee = false;
+  pile.cartes = photos.map((src, k) => {
+    const carte = document.createElement("div");
+    carte.className = "carte-pile";
+    carte.angle = (Math.random() * 2 - 1) * 4; // chaque carte un peu de travers
+    carte.style.setProperty("--delai", `${(photos.length - 1 - k) * 120 + 150}ms`);
+    const img = document.createElement("img");
+    img.alt = "";
+    img.src = src;
+    img.addEventListener(
+      "load",
+      () => (carte.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`),
+      { once: true }
+    );
+    carte.appendChild(img);
+    return carte;
+  });
+  pileEl.replaceChildren(...pile.cartes);
+  placerPile();
+}
+
+// carte de rang r (0 = dessus) : les suivantes dépassent un peu en haut à droite
+function placerCarte(carte, r, sortie = false) {
+  const n = pile.cartes.length;
+  carte.style.zIndex = sortie ? n + 1 : n - r;
+  carte.style.transform = sortie
+    ? "translate(-50%, -50%) translateX(-75%) rotate(-12deg)"
+    : `translate(-50%, -50%) translate(${r * 16}px, ${-r * 14}px) rotate(${carte.angle}deg) scale(${1 - r * 0.035})`;
+}
+
+function placerPile() {
+  pile.cartes.forEach((carte, r) => placerCarte(carte, r));
+}
+
+// la carte du dessus glisse sur le côté, puis passe sous la pile
+function cartesSuivante() {
+  if (pile.occupee || pile.cartes.length < 2) return;
+  pile.occupee = true;
+  const dessus = pile.cartes[0];
+  dessus.style.transitionDuration = `${PILE_SORTIE}ms`;
+  placerCarte(dessus, 0, true);
+  setTimeout(() => {
+    pile.cartes.push(pile.cartes.shift());
+    pile.cartes.forEach((c) => (c.style.transitionDuration = `${PILE_RETOUR}ms`));
+    dessus.style.zIndex = 0; // passe derrière toutes les autres avant de revenir
+    placerPile();
+    dessus.style.zIndex = 0;
+    setTimeout(() => {
+      placerCarte(dessus, pile.cartes.length - 1);
+      pile.occupee = false;
+    }, PILE_RETOUR);
+  }, PILE_SORTIE);
+}
+
+function relancerPile() {
+  clearInterval(pile.minuteur);
+  if (pile.cartes.length < 2) return;
+  pile.minuteur = setInterval(() => {
+    if (etape() !== "detail" || document.hidden || pileEl.hidden) return;
+    cartesSuivante();
+  }, PILE_INTERVALLE);
+}
+
+pileEl.addEventListener("click", () => {
+  cartesSuivante();
+  relancerPile();
+});
+
 // --- Mur de tuiles ("photos": "tuiles") ---
 const murTuiles = document.getElementById("tuiles");
 const TUILES_VISIBLES = 15; // nombre de tuiles visibles environ
@@ -233,6 +314,7 @@ const mur = { photos: [], file: [], minuteur: null };
 // grille de tuiles carrées qui remplit la zone, chacune avec deux faces (recto / verso)
 function construireMur() {
   clearInterval(mur.minuteur);
+  clearInterval(pile.minuteur);
   murTuiles.replaceChildren();
   const n = mur.photos.length;
   if (!n) return;
@@ -713,6 +795,7 @@ function agrandir(cellule) {
       relancerDefilement();
     }
     if (mur.photos.length && !murTuiles.hidden) construireMur();
+    if (pile.cartes.length && !pileEl.hidden) relancerPile();
     if (composition.familles.length && !composition.hidden) {
       montrerFamille(0);
       relancerFamilles();
@@ -835,6 +918,14 @@ document.addEventListener("keydown", (e) => {
     entrerDansLeSysteme();
   }
   if (e.key === "Escape") fermerDetail();
+  if (etape() === "detail" && pile.cartes.length && !pileEl.hidden) {
+    if (e.code === "Space" || e.key === "ArrowRight") {
+      e.preventDefault();
+      document.activeElement?.blur();
+      cartesSuivante();
+      relancerPile();
+    }
+  }
   if (etape() === "detail" && composition.familles.length && !composition.hidden) {
     if (e.code === "Space" || e.key === "ArrowRight") {
       e.preventDefault();

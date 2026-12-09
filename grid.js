@@ -14,6 +14,8 @@
 //   "photos": "alignes" : les visuels de pages/N/ côte à côte au milieu de la page.
 //   "photos": "tuiles" : mur de tuiles sur toute la page ; les tuiles se retournent
 //   au hasard pour révéler les autres photos.
+//   "photos": "pile" : les visuels empilés comme un jeu de cartes ; celui du dessus
+//   repasse régulièrement sous la pile.
 //   Sans cette option : carrousel.
 //
 // Le texte des formes est séparé de la forme dans assets/calques/ (voir calques.js,
@@ -64,7 +66,7 @@ window.GRILLE = {
     { "forme": "11.svg", "photos": "familles" },
     { "forme": "12.svg" },
     { "forme": "13.svg" },
-    { "forme": "14.svg", "texteTourne": 30 },
+    { "forme": "14.svg", "texteTourne": 30, "photos": "pile" },
     { "forme": "15.svg" },
 
     { "forme": "16.svg", "photos": "alignes" },
