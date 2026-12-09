@@ -215,7 +215,10 @@ function remplirDetail(c, i) {
   composition.hidden = !familles;
   alignes.hidden = !cote;
   carrouselScene.hidden = familles || cote || tuiles || enPile || enScene;
-  carrouselCompteur.hidden = familles || cote || tuiles || enPile || enScene;
+  // une seule photo : elle flotte doucement (CSS), sans compteur ni défilement
+  carrouselScene.classList.toggle("unique", photos.length === 1);
+  // une seule photo : pas de compteur ni de défilement, juste la photo
+  carrouselCompteur.hidden = familles || cote || tuiles || enPile || enScene || photos.length < 2;
   composition.replaceChildren();
   alignes.replaceChildren(
     ...(cote ? photos : []).map((src, k) => {
