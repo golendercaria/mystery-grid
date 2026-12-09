@@ -183,11 +183,16 @@ function remplirDetail(c, i) {
   const familles = c.photos === "familles";
   // visuels côte à côte au milieu de la page (apparition gérée en CSS)
   const cote = c.photos === "alignes";
+  // mur de tuiles (lancé quand la page est ouverte)
+  const tuiles = c.photos === "tuiles";
+  murTuiles.hidden = !tuiles;
+  murTuiles.replaceChildren();
+  mur.photos = tuiles ? photos : [];
   conteneurPhotos.classList.toggle("familles", familles);
   composition.hidden = !familles;
   alignes.hidden = !cote;
-  carrouselScene.hidden = familles || cote;
-  carrouselCompteur.hidden = familles || cote;
+  carrouselScene.hidden = familles || cote || tuiles;
+  carrouselCompteur.hidden = familles || cote || tuiles;
   composition.replaceChildren();
   alignes.replaceChildren(
     ...(cote ? photos : []).map((src, k) => {
@@ -200,7 +205,7 @@ function remplirDetail(c, i) {
     rognerSvg(alignes);
     animerBulles();
   }
-  if (familles || cote) {
+  if (familles || cote || tuiles) {
     composition.familles = familles ? grouperParFamille(photos) : [];
     composition.index = -1;
     carrousel.photos = [];
@@ -218,6 +223,74 @@ function remplirDetail(c, i) {
 // --- Composition par familles (option "photos": "familles" dans grid.js) ---
 const composition = document.getElementById("composition");
 const alignes = document.getElementById("alignes");
+
+// --- Mur de tuiles ("photos": "tuiles") ---
+const murTuiles = document.getElementById("tuiles");
+const TUILES_VISIBLES = 15; // nombre de tuiles visibles environ
+const TUILES_INTERVALLE = 1500; // ms entre deux retournements
+const mur = { photos: [], file: [], minuteur: null };
+
+// grille de tuiles carrées qui remplit la zone, chacune avec deux faces (recto / verso)
+function construireMur() {
+  clearInterval(mur.minuteur);
+  murTuiles.replaceChildren();
+  const n = mur.photos.length;
+  if (!n) return;
+  const { width: L, height: H } = murTuiles.getBoundingClientRect();
+  const cote = Math.sqrt((L * H) / Math.min(TUILES_VISIBLES, n));
+  const colonnes = Math.max(1, Math.round(L / cote));
+  const rangees = Math.max(1, Math.min(Math.round(H / cote), Math.ceil(n / colonnes)));
+  murTuiles.style.gridTemplateColumns = `repeat(${colonnes}, minmax(0, 1fr))`;
+  murTuiles.style.gridTemplateRows = `repeat(${rangees}, minmax(0, 1fr))`;
+
+  // ordre de passage des photos : mélangé, puis on boucle
+  const melange = [...mur.photos].sort(() => Math.random() - 0.5);
+  const total = Math.min(colonnes * rangees, n);
+  mur.file = melange.slice(total);
+  const ordreApparition = [...Array(total).keys()].sort(() => Math.random() - 0.5);
+  for (let k = 0; k < total; k++) {
+    const tuile = document.createElement("div");
+    tuile.className = "tuile";
+    tuile.style.setProperty("--delai", `${ordreApparition[k] * 70 + 150}ms`);
+    const carte = document.createElement("div");
+    carte.className = "tuile-carte";
+    ["recto", "verso"].forEach((face) => {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.className = face;
+      if (face === "recto") img.src = melange[k];
+      carte.appendChild(img);
+    });
+    tuile.appendChild(carte);
+    murTuiles.appendChild(tuile);
+  }
+  mur.minuteur = setInterval(retournerTuiles, TUILES_INTERVALLE);
+}
+
+// une ou deux tuiles au hasard se retournent et révèlent une photo pas encore affichée
+function retournerTuiles() {
+  if (etape() !== "detail" || document.hidden || murTuiles.hidden) return;
+  const libres = [...murTuiles.querySelectorAll(".tuile:not(.en-cours)")];
+  if (!libres.length || !mur.file.length) return;
+  const combien = Math.random() < 0.4 ? 2 : 1;
+  for (let i = 0; i < combien && libres.length && mur.file.length; i++) {
+    const tuile = libres.splice(Math.floor(Math.random() * libres.length), 1)[0];
+    const carte = tuile.querySelector(".tuile-carte");
+    const retournee = carte.classList.contains("retournee");
+    const cachee = carte.querySelector(retournee ? ".recto" : ".verso");
+    const visible = carte.querySelector(retournee ? ".verso" : ".recto");
+    const nouvelle = mur.file.shift();
+    const tourner = () => {
+      mur.file.push(visible.getAttribute("src")); // la photo remplacée repasse en fin de file
+      carte.classList.toggle("retournee");
+      setTimeout(() => tuile.classList.remove("en-cours"), 900);
+    };
+    tuile.classList.add("en-cours");
+    cachee.src = nouvelle;
+    if (cachee.complete) tourner();
+    else cachee.addEventListener("load", tourner, { once: true });
+  }
+}
 
 // visuel côte à côte : un SVG est inséré tel quel (pour pouvoir rogner sa marge vide),
 // une image classique dans une <img>
@@ -639,6 +712,7 @@ function agrandir(cellule) {
       placerPhotos(); // la page est maintenant à sa taille réelle
       relancerDefilement();
     }
+    if (mur.photos.length && !murTuiles.hidden) construireMur();
     if (composition.familles.length && !composition.hidden) {
       montrerFamille(0);
       relancerFamilles();
@@ -652,6 +726,7 @@ function fermerDetail() {
   const cellule = celluleOuverte;
   arreterDefilement();
   clearInterval(minuteurFamilles);
+  clearInterval(mur.minuteur);
 
   // 1. le contenu du détail s'efface (l'aplat, de la même couleur, reste dessous)
   detail.classList.remove("actif");
