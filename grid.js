@@ -11,6 +11,7 @@
 //   "photos": "familles" : les photos de pages/N/ sont groupées par famille (début du
 //   nom de fichier : Betty1.jpg, Betty2.jpg… = famille "Betty") et affichées une famille
 //   à la fois, en quinconce ; espace ou → passe à la famille suivante.
+//   "photos": "alignes" : les visuels de pages/N/ côte à côte au milieu de la page.
 //   Sans cette option : carrousel.
 //
 // Le texte des formes est séparé de la forme dans assets/calques/ (voir calques.js,
@@ -64,7 +65,7 @@ window.GRILLE = {
     { "forme": "14.svg", "texteTourne": 30 },
     { "forme": "15.svg" },
 
-    { "forme": "16.svg" },
+    { "forme": "16.svg", "photos": "alignes" },
     { "forme": "17.svg" },
     { "forme": "18.svg" },
     { "forme": "19.svg" },

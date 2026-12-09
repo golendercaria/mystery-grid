@@ -3,7 +3,7 @@
 Liste les photos de chaque page de détail pour la page (qui ne peut pas lire un
 dossier elle-même en file://).
 
-Les photos de la case data-index="N" se rangent dans pages/N/ (jpg, png, webp, gif, avif).
+Les photos de la case data-index="N" se rangent dans pages/N/ (jpg, png, webp, gif, avif, svg).
 Écrit photos.js. À relancer après avoir ajouté, retiré ou renommé des photos :
 
     python3 outils/generer-photos.py
@@ -15,7 +15,7 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 DOSSIER = RACINE / "pages"
 SORTIE = RACINE / "photos.js"
-EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"}
+EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".svg"}
 
 # signatures des formats d'image : reconnaît aussi un fichier sans extension (ex. "OCL1")
 SIGNATURES = (b"\xff\xd8\xff", b"\x89PNG", b"GIF8", b"RIFF")
@@ -45,10 +45,22 @@ if DOSSIER.exists():
             photos[d.name] = [f.relative_to(RACINE).as_posix() for f in fichiers]
         print(f"  pages/{d.name}/ : {len(fichiers)} photo(s)")
 
+# contenu des SVG : la page les insère directement (pour mesurer et rogner leur marge vide,
+# ce qu'une <img> ne permet pas en file://)
+sources_svg = {}
+for liste in photos.values():
+    for chemin in liste:
+        if chemin.lower().endswith(".svg"):
+            texte = (RACINE / chemin).read_text(encoding="utf-8")
+            texte = re.sub(r"<\?xml.*?\?>|<!--.*?-->", "", texte, flags=re.S).strip()
+            sources_svg[chemin] = texte
+
 SORTIE.write_text(
     "// Fichier généré par outils/generer-photos.py — ne pas modifier à la main.\n"
     "// Photos de la page de détail, par numéro de case (data-index).\n"
-    "window.PHOTOS = " + json.dumps(photos, ensure_ascii=False, indent=2) + ";\n",
+    "window.PHOTOS = " + json.dumps(photos, ensure_ascii=False, indent=2) + ";\n"
+    "// Contenu des SVG listés ci-dessus.\n"
+    "window.SOURCES_SVG = " + json.dumps(sources_svg, ensure_ascii=False) + ";\n",
     encoding="utf-8",
 )
 print(f"→ {SORTIE.name}")

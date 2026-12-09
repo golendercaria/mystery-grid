@@ -181,9 +181,13 @@ kbd {
   }
 }
 
-/* forme déjà ouverte : jaune #fced2b, texte noir conservé (filtre dans index.html) */
+/* forme déjà ouverte : aplat jaune #fced2b, texte en noir (filtre dans index.html) */
 #systeme.actif .case.visitee img {
-  filter: url(#visite-jaune);
+  filter: url(#jaune-plat);
+}
+
+#systeme.actif .case.visitee img.calque-texte {
+  filter: brightness(0);
 }
 
 .case:has(img) {
@@ -291,17 +295,35 @@ kbd {
   padding: 1rem 1.5rem 1.25rem;
 }
 
-/* le motif cliqué, en jaune comme sur la grille une fois visité
+/* le motif cliqué, comme sur la grille une fois visité : forme jaune, texte noir
    (dans sa couleur d'origine, il se confondrait avec le fond) */
 #carrousel-motif {
-  filter: url(#visite-jaune);
+  display: grid;
   height: clamp(60px, 11vh, 110px);
   aspect-ratio: 512 / 360;
-  object-fit: contain;
   transform: rotate(var(--rotation, 0deg)) scale(var(--echelle, 1));
   opacity: 0;
   scale: 0.6;
   transition: opacity 0.5s ease 0.1s, scale 0.6s cubic-bezier(.3, 1.6, .5, 1) 0.1s;
+}
+
+#carrousel-motif img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#carrousel-motif .motif-forme {
+  filter: url(#jaune-plat);
+}
+
+#carrousel-motif .motif-texte {
+  filter: brightness(0);
+}
+
+#carrousel-motif .motif-texte[hidden] {
+  display: none;
 }
 
 #detail.actif #carrousel-motif {
@@ -376,6 +398,62 @@ kbd {
 @keyframes compte-a-rebours {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
+}
+
+/* --- Visuels côte à côte au milieu de la page ("photos": "alignes") --- */
+#alignes {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4vw;
+}
+
+/* visuels serrés : chacun passe 30 px sur le précédent */
+#alignes .aligne {
+  flex: 0 1 26vw;
+  min-width: 0;
+  max-height: 80%;
+  display: grid;
+  opacity: 0;
+}
+
+#alignes .aligne + .aligne {
+  margin-left: -30px;
+}
+
+/* le fond des bulles ondule (main.js) : il peut déborder un peu de son cadre */
+#alignes .aligne svg {
+  overflow: visible;
+}
+
+#alignes .aligne svg,
+#alignes .aligne img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  display: block;
+}
+
+/* apparition l'un après l'autre, avec un petit rebond, à l'ouverture de la page */
+#detail.actif #alignes .aligne {
+  animation: alignes-apparition 0.7s cubic-bezier(.2, .9, .3, 1.3) var(--delai, 0ms) both;
+}
+
+@keyframes alignes-apparition {
+  from {
+    opacity: 0;
+    scale: 0.6;
+    translate: 0 30px;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
 }
 
 /* --- Composition par familles : une famille à la fois, photos en quinconce --- */
@@ -459,6 +537,7 @@ kbd {
   }
 }
 
+#alignes[hidden],
 #composition[hidden],
 #carrousel-scene[hidden] {
   display: none;
@@ -574,6 +653,7 @@ kbd {
     transition: none;
   }
   .indice,
+  #detail.actif #alignes .aligne,
   .famille-photo,
   .famille.sortie .famille-photo {
     animation: none;

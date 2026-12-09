@@ -7,28 +7,15 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Filtre des formes déjà visitées : tout devient jaune #fced2b, sauf les zones
-       sombres (texte noir) qui restent noires. -->
+  <!-- Filtre des formes déjà visitées : la forme devient un aplat jaune #fced2b
+       (son texte, sur un calque à part, passe en noir : voir style.css) -->
   <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-    <filter id="visite-jaune" color-interpolation-filters="sRGB">
-      <!-- luminosité de chaque pixel -->
+    <filter id="jaune-plat" color-interpolation-filters="sRGB">
       <feColorMatrix type="matrix" values="
-        0.2126 0.7152 0.0722 0 0
-        0.2126 0.7152 0.0722 0 0
-        0.2126 0.7152 0.0722 0 0
-        0      0      0      1 0" />
-      <!-- seuil : sombre → 0, clair → 1 -->
-      <feComponentTransfer>
-        <feFuncR type="discrete" tableValues="0 1 1 1" />
-        <feFuncG type="discrete" tableValues="0 1 1 1" />
-        <feFuncB type="discrete" tableValues="0 1 1 1" />
-      </feComponentTransfer>
-      <!-- clair → jaune #fced2b (252, 237, 43), sombre → noir -->
-      <feColorMatrix type="matrix" values="
-        0.988 0 0 0 0
-        0.929 0 0 0 0
-        0.169 0 0 0 0
-        0     0 0 1 0" />
+        0 0 0 0 0.988
+        0 0 0 0 0.929
+        0 0 0 0 0.169
+        0 0 0 1 0" />
     </filter>
   </svg>
 
@@ -74,9 +61,13 @@
     </div>
     <!-- photos de la page (photos.js) : rappel du motif + carrousel -->
     <div id="detail-photos" hidden>
-      <img id="carrousel-motif" alt="">
+      <div id="carrousel-motif">
+        <img class="motif-forme" alt="">
+        <img class="motif-texte" alt="">
+      </div>
       <div id="carrousel-scene"></div>
       <div id="composition" hidden></div>
+      <div id="alignes" hidden></div>
       <div id="carrousel-bas">
         <p id="carrousel-compteur"></p>
       </div>

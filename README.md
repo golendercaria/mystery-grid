@@ -42,7 +42,7 @@ Au clic sur une forme, elle s'agrandit jusqu'à couvrir toute la page puis la pa
 
 ## Formes déjà ouvertes
 
-Une forme ouverte devient jaune (#fced2b, texte noir conservé) sur la grille. C'est mémorisé dans le
+Une forme ouverte devient jaune (#fced2b) sur la grille, et son texte passe en noir. C'est mémorisé dans le
 navigateur (`localStorage` : les cookies ne fonctionnent pas en `file://` dans Chrome),
 donc ça survit à un rafraîchissement.
 
@@ -66,7 +66,7 @@ Le script repère les SVG qui ont un groupe `forms` et un groupe `TXT_VECTOR`.
 
 ## Photos des pages de détail — `pages/N/` et `photos.js`
 
-Les photos de la case `data-index="N"` se rangent dans `pages/N/` (jpg, png, webp, gif, avif).
+Les photos de la case `data-index="N"` se rangent dans `pages/N/` (jpg, png, webp, gif, avif, svg).
 Elles s'affichent dans un carrousel en cercle, qui passe à la suivante toutes les 3 s.
 Ordre : celui des noms de fichiers (numérique : 2.jpg avant 10.jpg).
 
@@ -82,3 +82,8 @@ Avec `"photos": "familles"` sur une case de `grid.js` (ex. la case 10), les phot
 groupées par famille d'après le début de leur nom (`Betty1.jpg`, `Betty2.jpg`… = « Betty »)
 et affichées une famille à la fois, en quinconce sur deux rangées, l'une après l'autre.
 **Espace** ou **→** passe à la famille suivante (← la précédente, un clic aussi).
+
+### Visuels côte à côte
+
+Avec `"photos": "alignes"` sur une case de `grid.js` (ex. la case 15), les visuels de
+`pages/N/` s'affichent côte à côte au milieu de la page, et apparaissent l'un après l'autre.

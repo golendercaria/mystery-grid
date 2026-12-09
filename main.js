@@ -171,19 +171,37 @@ function remplirDetail(c, i) {
   if (!photos.length) return;
 
   // rappel du motif cliqué, dans ses couleurs
-  carrouselMotif.src = DOSSIER_FORMES + encodeURIComponent(c.forme);
+  const calqueMotif = (window.CALQUES || {})[c.forme];
+  const [motifForme, motifTexte] = carrouselMotif.querySelectorAll("img");
+  motifForme.src = calqueMotif ? calqueMotif.forme : DOSSIER_FORMES + encodeURIComponent(c.forme);
+  motifTexte.hidden = !calqueMotif;
+  if (calqueMotif) motifTexte.src = calqueMotif.texte;
   carrouselMotif.style.setProperty("--rotation", `${c.rotation || 0}deg`);
   carrouselMotif.style.setProperty("--echelle", c.echelle || 1);
 
   // composition par familles : préparée ici, lancée quand la page est ouverte
   const familles = c.photos === "familles";
+  // visuels côte à côte au milieu de la page (apparition gérée en CSS)
+  const cote = c.photos === "alignes";
   conteneurPhotos.classList.toggle("familles", familles);
   composition.hidden = !familles;
-  carrouselScene.hidden = familles;
-  carrouselCompteur.hidden = familles;
+  alignes.hidden = !cote;
+  carrouselScene.hidden = familles || cote;
+  carrouselCompteur.hidden = familles || cote;
   composition.replaceChildren();
-  if (familles) {
-    composition.familles = grouperParFamille(photos);
+  alignes.replaceChildren(
+    ...(cote ? photos : []).map((src, k) => {
+      const el = creerVisuelAligne(src, k);
+      el.style.setProperty("--delai", `${k * 180 + 200}ms`);
+      return el;
+    })
+  );
+  if (cote) {
+    rognerSvg(alignes);
+    animerBulles();
+  }
+  if (familles || cote) {
+    composition.familles = familles ? grouperParFamille(photos) : [];
     composition.index = -1;
     carrousel.photos = [];
     carrouselScene.querySelectorAll(".carrousel-photo").forEach((el) => el.remove());
@@ -199,6 +217,107 @@ function remplirDetail(c, i) {
 
 // --- Composition par familles (option "photos": "familles" dans grid.js) ---
 const composition = document.getElementById("composition");
+const alignes = document.getElementById("alignes");
+
+// visuel côte à côte : un SVG est inséré tel quel (pour pouvoir rogner sa marge vide),
+// une image classique dans une <img>
+function creerVisuelAligne(src, k) {
+  const el = document.createElement("div");
+  el.className = "aligne";
+  const source = (window.SOURCES_SVG || {})[src];
+  if (source) {
+    // les classes d'Illustrator (.st0…) sont les mêmes dans chaque fichier : on les
+    // préfixe pour que les couleurs d'un SVG ne s'appliquent pas aux autres
+    el.innerHTML = source.replace(/\b(st\d+)\b/g, `v${k}-$1`);
+    el.querySelector("svg")?.removeAttribute("id");
+  } else {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.src = src;
+    el.appendChild(img);
+  }
+  return el;
+}
+
+// --- Morphing du fond des bulles (visuels côte à côte) ---
+const BULLE_POINTS = 64; // points du contour
+const BULLE_AMPLITUDE = 0.045; // déformation max (part du rayon)
+const BULLE_VITESSE = 0.8; // vitesse de l'ondulation
+
+// fond d'un SVG = son plus grand tracé ; son contour est échantillonné puis
+// redessiné à chaque image en ondulant doucement autour de son centre
+function animerBulles() {
+  if (reduireMouvement) return;
+  const bulles = [...alignes.querySelectorAll(".aligne svg")]
+    .map((svg, k) => {
+      let fond = null;
+      let aire = 0;
+      svg.querySelectorAll("path").forEach((p) => {
+        const b = p.getBBox();
+        if (b.width * b.height > aire) [fond, aire] = [p, b.width * b.height];
+      });
+      if (!fond) return null;
+      const longueur = fond.getTotalLength();
+      const points = Array.from({ length: BULLE_POINTS }, (_, i) => {
+        const p = fond.getPointAtLength((longueur * i) / BULLE_POINTS);
+        return [p.x, p.y];
+      });
+      const cx = points.reduce((s, p) => s + p[0], 0) / points.length;
+      const cy = points.reduce((s, p) => s + p[1], 0) / points.length;
+      const angles = points.map(([x, y]) => Math.atan2(y - cy, x - cx));
+      return { fond, points, angles, cx, cy, phase: k * 1.9 };
+    })
+    .filter(Boolean);
+  if (!bulles.length) return;
+
+  const depart = performance.now();
+  const image = (maintenant) => {
+    // arrêt quand la page est refermée ou remplacée
+    if (!bulles[0].fond.isConnected || ["intro", "systeme"].includes(etape())) return;
+    const t = ((maintenant - depart) / 1000) * BULLE_VITESSE;
+    bulles.forEach(({ fond, points, angles, cx, cy, phase }) => {
+      const deformes = points.map(([x, y], i) => {
+        const a = angles[i];
+        const f =
+          1 +
+          BULLE_AMPLITUDE *
+            (0.55 * Math.sin(2 * a + t + phase) +
+              0.3 * Math.sin(3 * a - 1.3 * t + 2 * phase) +
+              0.15 * Math.sin(5 * a + 0.7 * t + phase));
+        return [cx + (x - cx) * f, cy + (y - cy) * f];
+      });
+      fond.setAttribute("d", contourLisse(deformes));
+    });
+    requestAnimationFrame(image);
+  };
+  requestAnimationFrame(image);
+}
+
+// contour fermé et lisse passant par tous les points (courbe de Catmull-Rom)
+function contourLisse(p) {
+  const n = p.length;
+  const f = (v) => v.toFixed(1);
+  let d = `M${f(p[0][0])},${f(p[0][1])}`;
+  for (let i = 0; i < n; i++) {
+    const [p0, p1, p2, p3] = [p[(i - 1 + n) % n], p[i], p[(i + 1) % n], p[(i + 2) % n]];
+    d +=
+      `C${f(p1[0] + (p2[0] - p0[0]) / 6)},${f(p1[1] + (p2[1] - p0[1]) / 6)} ` +
+      `${f(p2[0] - (p3[0] - p1[0]) / 6)},${f(p2[1] - (p3[1] - p1[1]) / 6)} ` +
+      `${f(p2[0])},${f(p2[1])}`;
+  }
+  return d + "Z";
+}
+
+// ramène le cadre de chaque SVG au dessin lui-même : le chevauchement est alors exact
+function rognerSvg(conteneur) {
+  conteneur.querySelectorAll(".aligne svg").forEach((svg) => {
+    const b = svg.getBBox();
+    if (b.width && b.height) {
+      svg.setAttribute("viewBox", `${b.x} ${b.y} ${b.width} ${b.height}`);
+      svg.parentElement.style.aspectRatio = `${b.width} / ${b.height}`;
+    }
+  });
+}
 const COMPOSITION_DELAI = 350; // ms entre l'apparition de deux photos d'une famille
 
 // famille = nom du fichier sans son numéro final ("Hoer3.jpg" → "Hoer")
