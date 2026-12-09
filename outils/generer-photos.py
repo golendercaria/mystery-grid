@@ -55,12 +55,23 @@ for liste in photos.values():
             texte = re.sub(r"<\?xml.*?\?>|<!--.*?-->", "", texte, flags=re.S).strip()
             sources_svg[chemin] = texte
 
+# images de fin du chrono (« TIME OUT ») : une est tirée au hasard à chaque fois
+TIMEOUT = RACINE / "assets" / "timeout"
+timeout = (
+    [f.relative_to(RACINE).as_posix() for f in sorted((f for f in TIMEOUT.iterdir() if est_image(f)), key=ordre_naturel)]
+    if TIMEOUT.is_dir()
+    else []
+)
+print(f"  assets/timeout/ : {len(timeout)} image(s)")
+
 SORTIE.write_text(
     "// Fichier généré par outils/generer-photos.py — ne pas modifier à la main.\n"
     "// Photos de la page de détail, par numéro de case (data-index).\n"
     "window.PHOTOS = " + json.dumps(photos, ensure_ascii=False, indent=2) + ";\n"
     "// Contenu des SVG listés ci-dessus.\n"
-    "window.SOURCES_SVG = " + json.dumps(sources_svg, ensure_ascii=False) + ";\n",
+    "window.SOURCES_SVG = " + json.dumps(sources_svg, ensure_ascii=False) + ";\n"
+    "// Images de fin du chrono (assets/timeout/).\n"
+    "window.TIMEOUT = " + json.dumps(timeout, ensure_ascii=False) + ";\n",
     encoding="utf-8",
 )
 print(f"→ {SORTIE.name}")

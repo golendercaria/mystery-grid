@@ -281,15 +281,14 @@ kbd {
 
 /* sous 20 s : le chrono clignote */
 #chrono.alerte {
-  animation: clignote 0.5s steps(1, end) infinite;
+  animation: clignote 1.5s steps(1, end) infinite;
 }
 
 @keyframes clignote {
   50% { opacity: 0; }
 }
 
-/* image de fin : couvre la page, transparente au départ, +10 % d'opacité par seconde
-   (réglé dans main.js) ; ne bloque pas les clics (bouton Retour, etc.) */
+/* image de fin : au centre de la page ; ne bloque pas les clics (bouton Retour, etc.) */
 #popup-temps {
   position: absolute;
   inset: 0;
@@ -306,8 +305,6 @@ kbd {
 #popup-temps img {
   width: min(70vmin, 480px);
   height: auto;
-  opacity: 0;
-  transition: opacity 0.6s linear;
 }
 
 /* double battement de cœur, puis repos */
