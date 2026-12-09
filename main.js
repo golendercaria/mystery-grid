@@ -254,6 +254,7 @@ function remplirDetail(c, i) {
 
 // --- Composition par familles (option "photos": "familles" dans grid.js) ---
 const composition = document.getElementById("composition");
+composition.familles = [];
 const alignes = document.getElementById("alignes");
 
 // --- Scène ("photos": "scene") ---
@@ -945,6 +946,7 @@ function agrandir(cellule) {
     detail.classList.add("actif");
     changerEtape("detail");
     boutonRetour.focus({ preventScroll: true });
+    lancerMinuteurPage();
     if (carrousel.photos.length && !conteneurPhotos.hidden) {
       placerPhotos(); // la page est maintenant à sa taille réelle
       relancerDefilement();
@@ -953,16 +955,44 @@ function agrandir(cellule) {
     if (pile.cartes.length && !pileEl.hidden) relancerPile();
     placerEtagere(); // la page est maintenant à sa taille réelle
     if (!etagereEl.hidden) relancerEtagere();
-    if (composition.familles.length && !composition.hidden) {
+    if (composition.familles?.length && !composition.hidden) {
       montrerFamille(0);
       relancerFamilles();
     }
   };
 }
 
+// --- Minuteur de page : au bout de 90 s, retour automatique à la grille ---
+const DUREE_PAGE = 90000; // ms passées sur une page avant le retour à la grille (90 s)
+const barrePage = document.querySelector("#minuteur-page span");
+let animationPage = null;
+
+function lancerMinuteurPage() {
+  arreterMinuteurPage();
+  animationPage = barrePage.animate([{ scale: "1 1" }, { scale: "0 1" }], {
+    duration: DUREE_PAGE,
+    easing: "linear",
+    fill: "forwards",
+  });
+  animationPage.onfinish = () => fermerDetail();
+}
+
+function arreterMinuteurPage() {
+  animationPage?.cancel();
+  animationPage = null;
+}
+
+// onglet caché : le temps de la page s'arrête aussi
+document.addEventListener("visibilitychange", () => {
+  if (!animationPage) return;
+  if (document.hidden) animationPage.pause();
+  else animationPage.play();
+});
+
 function fermerDetail() {
   if (etape() !== "detail") return;
   changerEtape("transition");
+  arreterMinuteurPage();
   const cellule = celluleOuverte;
   arreterDefilement();
   clearInterval(minuteurFamilles);
