@@ -59,7 +59,15 @@ window.PHOTOS = {
     "pages/7/11.jpg",
     "pages/7/12.jpg",
     "pages/7/13.jpg",
-    "pages/7/14.jpg"
+    "pages/7/14.jpg",
+    "pages/7/15.png",
+    "pages/7/16.png",
+    "pages/7/17.png",
+    "pages/7/18.jpeg",
+    "pages/7/19.PNG",
+    "pages/7/20.PNG",
+    "pages/7/21.jpeg",
+    "pages/7/22.png"
   ],
   "8": [
     "pages/8/PEPITCH.jpg",
