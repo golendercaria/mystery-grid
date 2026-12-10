@@ -107,7 +107,11 @@ window.PHOTOS = {
     "pages/19/5.png",
     "pages/19/6.png",
     "pages/19/7.png",
-    "pages/19/8.png"
+    "pages/19/8.png",
+    "pages/19/9.jpg",
+    "pages/19/10.jpg",
+    "pages/19/11.png",
+    "pages/19/12.png"
   ]
 };
 // Contenu des SVG listés ci-dessus.
