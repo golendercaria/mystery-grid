@@ -175,6 +175,28 @@ kbd {
   animation: tourner var(--tour, 30s) linear infinite;
 }
 
+/* calque qui fait un demi-tour toutes les N secondes (option "texteDemiTour") :
+   un cycle = deux demi-tours ; chaque rotation dure 1/4 de l'intervalle */
+.case .calque-demi-tour {
+  animation: demi-tour calc(var(--demi-tour, 4s) * 2) infinite;
+}
+
+@keyframes demi-tour {
+  0%,
+  37.5% {
+    rotate: 0deg;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  50%,
+  87.5% {
+    rotate: 180deg;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+
 @keyframes tourner {
   to {
     rotate: 360deg;
@@ -1132,7 +1154,8 @@ kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .case .calque-tournant {
+  .case .calque-tournant,
+  .case .calque-demi-tour {
     animation: none;
   }
 }

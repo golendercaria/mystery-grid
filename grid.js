@@ -8,6 +8,8 @@
 //   "titre" et "texte" (contenu de la page de détail),
 //   "texteTourne" : le texte de la forme tourne lentement sur lui-même
 //   (secondes par tour complet).
+//   "texteDemiTour" : le texte fait un demi-tour (180°) toutes les N secondes.
+//   "texteAnime" : SVG animé utilisé à la place du calque texte (ex. assets/animations/aixb.svg).
 //   "photos": "familles" : les photos de pages/N/ sont groupées par famille (début du
 //   nom de fichier : Betty1.jpg, Betty2.jpg… = famille "Betty") et affichées une famille
 //   à la fois, en quinconce ; espace ou → passe à la famille suivante.
@@ -44,7 +46,7 @@ window.GRILLE = {
   "colonnes": 5,
   "couleurs": {
     "01.svg": "#f18398",
-    "02.svg": "#fff",
+    "02.svg": "#66aedd",
     "03.svg": "#f18398",
     "04.svg": "#fff",
     "05.svg": "#66aedd",
@@ -129,12 +131,12 @@ window.GRILLE = {
         }
       ]
     },
-    { "forme": "02.svg" },
+    { "forme": "02.svg", "texteDemiTour": 4 },
     { "forme": "03.svg" },
     { "forme": "04.svg" },
     { "forme": "05.svg" },
 
-    { "forme": "06.svg" },
+    { "forme": "06.svg", "texteAnime": "assets/animations/pepites.svg" },
     { "forme": "07.svg", "photos": "tuiles" },
     { "forme": "08.svg" },
     { "forme": "09.svg" },
@@ -165,7 +167,7 @@ window.GRILLE = {
 
     { "forme": "16.svg", "photos": "alignes" },
     { "forme": "17.svg" },
-    { "forme": "18.svg" },
+    { "forme": "18.svg", "texteAnime": "assets/animations/aixb.svg" },
     {
       "forme": "19.svg",
       "photos": "scene",

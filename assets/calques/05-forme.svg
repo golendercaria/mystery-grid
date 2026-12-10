@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Généré par outils/generer-calques.py à partir de 05.svg -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 360">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #fff;
+      }
+
+      .cls-2 {
+        fill: #66aedd;
+      }
+    </style>
+  </defs>
+  <g id="forms">
+    <rect class="cls-2" x="0" y="0" width="512" height="360" rx="77.95" ry="77.95"/>
+  </g>
+</svg>

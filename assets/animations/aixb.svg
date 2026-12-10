@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Texte animé de la forme 18 (« AI × b ») : AIb serrés, puis les lettres s'écartent
+     et le × apparaît. Tracés repris de assets/calques/18-texte.svg.
+     Utilisé via "texteAnime" dans grid.js. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 360">
+  <style>
+    /* écart à refermer : du bord droit du I (232.2) au début du b (319.3),
+       moins l'espace normal entre deux lettres (8.4) → 78.7, soit 39.35 de chaque côté */
+    .gauche { animation: gauche 6s infinite; }
+    .droite { animation: droite 6s infinite; }
+    .fois {
+      fill: #fff;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: fois 6s infinite;
+    }
+    @keyframes gauche {
+      0%, 30% { transform: translateX(39.35px); animation-timing-function: cubic-bezier(.3, 1.4, .5, 1); }
+      40%, 84% { transform: translateX(0); animation-timing-function: cubic-bezier(.6, 0, .4, 1); }
+      94%, 100% { transform: translateX(39.35px); }
+    }
+    @keyframes droite {
+      0%, 30% { transform: translateX(-39.35px); animation-timing-function: cubic-bezier(.3, 1.4, .5, 1); }
+      40%, 84% { transform: translateX(0); animation-timing-function: cubic-bezier(.6, 0, .4, 1); }
+      94%, 100% { transform: translateX(-39.35px); }
+    }
+    @keyframes fois {
+      0%, 33% { transform: scale(0) rotate(-180deg); animation-timing-function: cubic-bezier(.3, 1.6, .5, 1); }
+      45%, 82% { transform: scale(1) rotate(0); animation-timing-function: ease-in; }
+      89%, 100% { transform: scale(0) rotate(90deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .gauche, .droite, .fois { animation: none; }
+    }
+  </style>
+  <g class="gauche">
+    <path d="M181.9,209.54v-15.87h-21.61v15.87h-10.8v-42.03l17.05-17.05h9.11l17.05,17.05v42.03h-10.8ZM181.9,171.98l-10.8-10.8-10.8,10.8v11.06h21.61v-11.06Z"/>
+    <path d="M201.14,209.54v-10.63h10.13v-37.81h-10.13v-10.63h31.06v10.63h-10.13v37.81h10.13v10.63h-31.06Z"/>
+  </g>
+  <path class="fois" d="M274.06,187.51l-12.66,12.66-7.51-7.51,12.66-12.66-12.66-12.66,7.51-7.51,12.66,12.66,12.66-12.66,7.51,7.51-12.66,12.66,12.66,12.66-7.51,7.51-12.66-12.66Z"/>
+  <g class="droite">
+    <path d="M319.3,209.54v-59.08h10.8v16.88h23.88l8.52,8.52v25.15l-8.52,8.52h-34.69ZM351.71,180.34l-2.36-2.36h-19.24v20.93h19.24l2.36-2.36v-16.2Z"/>
+  </g>
+</svg>

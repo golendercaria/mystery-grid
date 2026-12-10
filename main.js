@@ -107,11 +107,15 @@ function chargerGrille() {
         if (calque) {
           img.src = calque.forme;
           const texte = img.cloneNode();
-          texte.src = calque.texte;
+          texte.src = c.texteAnime || calque.texte; // "texteAnime" : SVG animé à la place
           texte.classList.add("calque-texte");
           if (c.texteTourne) {
             texte.classList.add("calque-tournant");
             texte.style.setProperty("--tour", `${c.texteTourne}s`);
+          }
+          if (c.texteDemiTour) {
+            texte.classList.add("calque-demi-tour");
+            texte.style.setProperty("--demi-tour", `${c.texteDemiTour}s`);
           }
           cellule.appendChild(texte);
         }
@@ -182,7 +186,7 @@ function remplirDetail(c, i) {
   const [motifForme, motifTexte] = carrouselMotif.querySelectorAll("img");
   motifForme.src = calqueMotif ? calqueMotif.forme : DOSSIER_FORMES + encodeURIComponent(c.forme);
   motifTexte.hidden = !calqueMotif;
-  if (calqueMotif) motifTexte.src = calqueMotif.texte;
+  if (calqueMotif) motifTexte.src = c.texteAnime || calqueMotif.texte;
   carrouselMotif.style.setProperty("--rotation", `${c.rotation || 0}deg`);
   carrouselMotif.style.setProperty("--echelle", c.echelle || 1);
 

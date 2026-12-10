@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Généré par outils/generer-calques.py à partir de 10.svg -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 360">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #fff;
+      }
+
+      .cls-2 {
+        fill: #f18398;
+      }
+    </style>
+  </defs>
+  <g id="forms">
+    <path class="cls-1" d="M256,0c-48.08,0-93.28,18.72-127.28,52.72-34,34-52.72,79.2-52.72,127.28s18.72,93.28,52.72,127.28c34,34,79.2,52.72,127.28,52.72s93.28-18.72,127.28-52.72c34-34,52.72-79.2,52.72-127.28s-18.72-93.28-52.72-127.28C349.28,18.72,304.08,0,256,0h0Z"/>
+  </g>
+</svg>
