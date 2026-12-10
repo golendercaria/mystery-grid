@@ -16,6 +16,12 @@
 //   "photos": "alignes" : les visuels de pages/N/ côte à côte au milieu de la page.
 //   "photos": "tuiles" : mur de tuiles sur toute la page ; les tuiles se retournent
 //   au hasard pour révéler les autres photos.
+//   "fond": "bg.png" : cette image de pages/N/ couvre tout le fond de la page.
+//   "photos": "jeu" : page vide (ni titre ni photos) ; le jeu s'intègre dans <div id="jeu-ecran">.
+//   "ecran" : { x, y, largeur, hauteur } en % de l'image de fond : la zone du jeu
+//   (ex. l'écran de la borne) ; elle suit le fond quelle que soit la taille de la fenêtre.
+//   "video" : une vidéo de pages/N/ jouée en boucle dans cette zone (sans le son), depuis
+//   le début à chaque ouverture de la page.
 //   "eclairs": true : des éclairs bleus zèbrent la page par moments (eclairs.js).
 //   "photos": "diaporama" : les visuels de pages/N/ un par un, en fondu ; espace (ou →)
 //   passe au suivant, ← revient au précédent ; après le dernier, retour au premier.
@@ -169,7 +175,8 @@ window.GRILLE = {
     { "forme": "15.svg" },
 
     { "forme": "16.svg", "photos": "alignes" },
-    { "forme": "17.svg" },
+    { "forme": "17.svg", "fond": "bg.png", "photos": "jeu", "video": "game.mp4",
+      "ecran": { "x": 29.25, "y": 18.92, "largeur": 41.51, "hauteur": 63.44 } },
     { "forme": "18.svg", "texteAnime": "assets/animations/aixb.svg" },
     {
       "forme": "19.svg",

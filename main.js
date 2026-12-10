@@ -169,7 +169,11 @@ function remplirDetail(c, i) {
   detailTexte.textContent = c.texte || "";
 
   // photos de la page (pages/N/, listées dans photos.js) : carrousel
-  const photos = (window.PHOTOS || {})[i] || [];
+  // "fond" : une image de pages/N/ en fond de toute la page (retirée des photos)
+  const fond = c.fond ? `pages/${i}/${c.fond}` : "";
+  detail.style.setProperty("--fond", fond ? `url("${encodeURI(fond)}")` : "none");
+  detail.classList.toggle("avec-fond", !!fond);
+  const photos = ((window.PHOTOS || {})[i] || []).filter((p) => p !== fond);
   // éclairs bleus par moments (lancés quand la page est ouverte)
   avecEclairs = !!c.eclairs;
   // durée du chrono de cette page ("chrono" en secondes dans grid.js)
@@ -178,7 +182,13 @@ function remplirDetail(c, i) {
   const enQuiz = c.photos === "quiz" && Array.isArray(c.quiz);
   quizEl.hidden = !enQuiz;
   construireQuiz(enQuiz ? c.quiz : []);
-  const contenu = photos.length > 0 || enQuiz;
+  // jeu : la page reste vide, le conteneur #jeu (plein écran) accueille le jeu
+  const enJeu = c.photos === "jeu";
+  jeuEl.hidden = !enJeu;
+  if (enJeu) construireJeu(c, fond, i);
+  else videoJeu = null;
+  conteneurPhotos.classList.toggle("en-jeu", enJeu);
+  const contenu = photos.length > 0 || enQuiz || enJeu;
   detail.classList.toggle("avec-photos", contenu);
   conteneurPhotos.hidden = !contenu;
   if (!contenu) return;
@@ -237,12 +247,12 @@ function remplirDetail(c, i) {
   composition.hidden = !familles;
   alignes.hidden = !cote;
   carrouselScene.hidden =
-    familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz || enDiaporama;
+    familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz || enDiaporama || enJeu;
   // une seule photo : elle flotte doucement (CSS), sans compteur ni défilement
   carrouselScene.classList.toggle("unique", photos.length === 1);
   // une seule photo : pas de compteur ni de défilement, juste la photo
   carrouselCompteur.hidden =
-    familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz || photos.length < 2;
+    familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz || enJeu || photos.length < 2;
   // le diaporama garde le compteur « n / total », mais sans barre de défilement auto
   if (enDiaporama) carrouselBas.classList.remove("compte");
   composition.replaceChildren();
@@ -257,7 +267,7 @@ function remplirDetail(c, i) {
     rognerSvg(alignes);
     animerBulles();
   }
-  if (familles || cote || tuiles || enPile || enScene || enEtagere || enDiaporama) {
+  if (familles || cote || tuiles || enPile || enScene || enEtagere || enDiaporama || enJeu) {
     composition.familles = familles ? grouperParFamille(photos) : [];
     composition.index = -1;
     carrousel.photos = [];
@@ -803,6 +813,42 @@ const conteneurPhotos = document.getElementById("detail-photos");
 // --- Diaporama ("photos": "diaporama") : une image à la fois, en fondu ;
 // espace / → : la suivante (après la dernière, retour à la première), ← : la précédente
 const diaporamaEl = document.getElementById("diaporama");
+// --- Jeu ("photos": "jeu") : #jeu couvre la page ; avec "fond" + "ecran", #jeu-ecran est
+// calé sur une zone de l'image de fond (ex. l'écran vert de la borne d'arcade) et suit
+// l'image quand la fenêtre change de taille. Le jeu s'intègre dans #jeu-ecran.
+const jeuEl = document.getElementById("jeu");
+const jeuCadre = jeuEl.querySelector(".jeu-cadre");
+const jeuEcran = document.getElementById("jeu-ecran");
+
+// "video" : une vidéo de pages/N/ qui joue en boucle dans #jeu-ecran (sans le son), depuis
+// le début à chaque ouverture de la page ; elle se met en pause quand l'onglet est caché
+let videoJeu = null;
+
+function construireJeu(c, fond, i) {
+  videoJeu = null;
+  jeuEcran.replaceChildren();
+  if (c.video) {
+    videoJeu = document.createElement("video");
+    videoJeu.src = `pages/${i}/${c.video}`;
+    videoJeu.muted = true;
+    videoJeu.loop = true; // reprend au début jusqu'au « TIME OUT »
+    videoJeu.playsInline = true;
+    videoJeu.preload = "auto";
+    jeuEcran.appendChild(videoJeu);
+  }
+  const e = c.ecran || { x: 0, y: 0, largeur: 100, hauteur: 100 };
+  // 1 px de plus de chaque côté : couvre bien les bords de la zone (liseré vert)
+  jeuEcran.style.left = `calc(${e.x}% - 1px)`;
+  jeuEcran.style.top = `calc(${e.y}% - 1px)`;
+  jeuEcran.style.width = `calc(${e.largeur}% + 2px)`;
+  jeuEcran.style.height = `calc(${e.hauteur}% + 2px)`;
+  // le cadre prend les proportions de l'image de fond, pour la couvrir exactement
+  jeuCadre.style.removeProperty("--ratio");
+  if (!fond) return;
+  const image = new Image();
+  image.onload = () => jeuCadre.style.setProperty("--ratio", image.naturalWidth / image.naturalHeight);
+  image.src = fond;
+}
 const diaporama = { images: [], index: 0 };
 
 function construireDiaporama(photos) {
@@ -994,6 +1040,10 @@ function agrandir(cellule) {
     boutonRetour.focus({ preventScroll: true });
     lancerMinuteurPage();
     if (avecEclairs) lancerEclairs();
+    if (videoJeu && !jeuEl.hidden) {
+      videoJeu.currentTime = 0;
+      videoJeu.play().catch(() => {});
+    }
     if (carrousel.photos.length && !conteneurPhotos.hidden) {
       placerPhotos(); // la page est maintenant à sa taille réelle
       relancerDefilement();
@@ -1196,6 +1246,7 @@ function fermerDetail() {
   changerEtape("transition");
   arreterMinuteurPage();
   arreterEclairs();
+  videoJeu?.pause();
   const cellule = celluleOuverte;
   arreterDefilement();
   clearInterval(minuteurFamilles);
@@ -1349,3 +1400,10 @@ boutonRetour.addEventListener("click", fermerDetail);
 
 chargerGrille();
 composition.addEventListener("click", () => montrerFamille(composition.index + 1, true));
+
+// la vidéo du jeu se met en pause avec l'onglet, comme le chrono
+document.addEventListener("visibilitychange", () => {
+  if (!videoJeu || etape() !== "detail") return;
+  if (document.hidden) videoJeu.pause();
+  else videoJeu.play().catch(() => {});
+});
