@@ -16,6 +16,9 @@
 //   "photos": "alignes" : les visuels de pages/N/ côte à côte au milieu de la page.
 //   "photos": "tuiles" : mur de tuiles sur toute la page ; les tuiles se retournent
 //   au hasard pour révéler les autres photos.
+//   "eclairs": true : des éclairs bleus zèbrent la page par moments (eclairs.js).
+//   "photos": "diaporama" : les visuels de pages/N/ un par un, en fondu ; espace (ou →)
+//   passe au suivant, ← revient au précédent ; après le dernier, retour au premier.
 //   "photos": "pile" : les visuels empilés comme un jeu de cartes ; celui du dessus
 //   repasse régulièrement sous la pile.
 //   "photos": "scene" + "scene": [...] : les images de pages/N/ tombent sur la page l'une
@@ -131,7 +134,7 @@ window.GRILLE = {
         }
       ]
     },
-    { "forme": "02.svg", "texteDemiTour": 4 },
+    { "forme": "02.svg", "texteDemiTour": 4, "photos": "diaporama", "eclairs": true },
     { "forme": "03.svg" },
     { "forme": "04.svg" },
     { "forme": "05.svg" },

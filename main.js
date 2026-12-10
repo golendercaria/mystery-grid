@@ -170,6 +170,8 @@ function remplirDetail(c, i) {
 
   // photos de la page (pages/N/, listées dans photos.js) : carrousel
   const photos = (window.PHOTOS || {})[i] || [];
+  // éclairs bleus par moments (lancés quand la page est ouverte)
+  avecEclairs = !!c.eclairs;
   // durée du chrono de cette page ("chrono" en secondes dans grid.js)
   dureePage = c.chrono ? c.chrono * 1000 : DUREE_PAGE;
   // quiz : une question à la fois (n'a pas besoin de photos)
@@ -218,6 +220,10 @@ function remplirDetail(c, i) {
   etagereEl.hidden = !enEtagere;
   etagereEl.replaceChildren();
   if (enEtagere) construireEtagere(c.etagere, i);
+  // diaporama : une image à la fois, la suivante à la touche espace
+  const enDiaporama = c.photos === "diaporama";
+  diaporamaEl.hidden = !enDiaporama;
+  construireDiaporama(enDiaporama ? photos : []);
   // pile de cartes (lancée quand la page est ouverte)
   const enPile = c.photos === "pile";
   pileEl.hidden = !enPile;
@@ -230,12 +236,15 @@ function remplirDetail(c, i) {
   conteneurPhotos.classList.toggle("familles", familles);
   composition.hidden = !familles;
   alignes.hidden = !cote;
-  carrouselScene.hidden = familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz;
+  carrouselScene.hidden =
+    familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz || enDiaporama;
   // une seule photo : elle flotte doucement (CSS), sans compteur ni défilement
   carrouselScene.classList.toggle("unique", photos.length === 1);
   // une seule photo : pas de compteur ni de défilement, juste la photo
   carrouselCompteur.hidden =
     familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz || photos.length < 2;
+  // le diaporama garde le compteur « n / total », mais sans barre de défilement auto
+  if (enDiaporama) carrouselBas.classList.remove("compte");
   composition.replaceChildren();
   alignes.replaceChildren(
     ...(cote ? photos : []).map((src, k) => {
@@ -248,7 +257,7 @@ function remplirDetail(c, i) {
     rognerSvg(alignes);
     animerBulles();
   }
-  if (familles || cote || tuiles || enPile || enScene || enEtagere) {
+  if (familles || cote || tuiles || enPile || enScene || enEtagere || enDiaporama) {
     composition.familles = familles ? grouperParFamille(photos) : [];
     composition.index = -1;
     carrousel.photos = [];
@@ -791,6 +800,32 @@ function montrerFamille(k, parUtilisateur = false) {
 
 // --- Carrousel des photos ---
 const conteneurPhotos = document.getElementById("detail-photos");
+// --- Diaporama ("photos": "diaporama") : une image à la fois, en fondu ;
+// espace / → : la suivante (après la dernière, retour à la première), ← : la précédente
+const diaporamaEl = document.getElementById("diaporama");
+const diaporama = { images: [], index: 0 };
+
+function construireDiaporama(photos) {
+  diaporama.images = photos.map((src) => {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.src = src;
+    return img;
+  });
+  diaporamaEl.replaceChildren(...diaporama.images);
+  if (photos.length) montrerDiapo(0);
+}
+
+function montrerDiapo(k) {
+  const n = diaporama.images.length;
+  if (!n) return;
+  diaporama.index = (k + n) % n;
+  diaporama.images.forEach((img, j) => img.classList.toggle("visible", j === diaporama.index));
+  carrouselCompteur.textContent = `${diaporama.index + 1} / ${n}`;
+}
+
+diaporamaEl.addEventListener("click", () => montrerDiapo(diaporama.index + 1));
+
 const carrouselMotif = document.getElementById("carrousel-motif");
 const carrouselScene = document.getElementById("carrousel-scene");
 const carrouselCompteur = document.getElementById("carrousel-compteur");
@@ -958,6 +993,7 @@ function agrandir(cellule) {
     changerEtape("detail");
     boutonRetour.focus({ preventScroll: true });
     lancerMinuteurPage();
+    if (avecEclairs) lancerEclairs();
     if (carrousel.photos.length && !conteneurPhotos.hidden) {
       placerPhotos(); // la page est maintenant à sa taille réelle
       relancerDefilement();
@@ -1087,7 +1123,7 @@ function montrerScore() {
 
 // --- Chrono de page : compte à rebours en haut à droite ; il clignote sous 20 s, puis
 // « TIME OUT » et une image de assets/timeout/ apparaît
-const DUREE_PAGE = 30000; // ms sur une page avant « TIME OUT » (sauf "chrono" dans grid.js)
+const DUREE_PAGE = 90000; // ms sur une page avant « TIME OUT » (sauf "chrono" dans grid.js)
 let dureePage = DUREE_PAGE;
 const CHRONO_ALERTE = 20000; // ms restantes à partir desquelles le chrono clignote
 const popupTemps = document.getElementById("popup-temps");
@@ -1153,10 +1189,13 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
+let avecEclairs = false;
+
 function fermerDetail() {
   if (etape() !== "detail") return;
   changerEtape("transition");
   arreterMinuteurPage();
+  arreterEclairs();
   const cellule = celluleOuverte;
   arreterDefilement();
   clearInterval(minuteurFamilles);
@@ -1275,6 +1314,14 @@ document.addEventListener("keydown", (e) => {
     const touche = e.key.toUpperCase();
     const k = LETTRES.includes(touche) ? LETTRES.indexOf(touche) : "1234".indexOf(e.key);
     if (!quiz.repondu && k >= 0 && k < (quiz.questions[quiz.index]?.reponses.length || 0)) repondre(k);
+  }
+  if (etape() === "detail" && diaporama.images.length && !diaporamaEl.hidden) {
+    if (e.code === "Space" || e.key === "ArrowRight") {
+      e.preventDefault();
+      document.activeElement?.blur(); // espace ne doit pas « cliquer » le bouton Retour
+      montrerDiapo(diaporama.index + 1);
+    }
+    if (e.key === "ArrowLeft") montrerDiapo(diaporama.index - 1);
   }
   if (etape() === "detail" && pile.cartes.length && !pileEl.hidden) {
     if (e.code === "Space" || e.key === "ArrowRight") {

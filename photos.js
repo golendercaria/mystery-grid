@@ -1,6 +1,12 @@
 // Fichier généré par outils/generer-photos.py — ne pas modifier à la main.
 // Photos de la page de détail, par numéro de case (data-index).
 window.PHOTOS = {
+  "1": [
+    "pages/1/1.png",
+    "pages/1/2.png",
+    "pages/1/3.png",
+    "pages/1/4.png"
+  ],
   "6": [
     "pages/6/1.jpg",
     "pages/6/2.jpg",

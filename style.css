@@ -379,6 +379,20 @@ kbd {
   display: none;
 }
 
+/* éclairs (eclairs.js) : par-dessus les visuels, sous le bouton Retour et le chrono */
+#eclairs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+#eclairs[hidden] {
+  display: none;
+}
+
 #detail-photos {
   position: absolute;
   inset: 0;
@@ -567,6 +581,32 @@ kbd {
 @keyframes scene-zoom {
   from { opacity: 0; scale: 0.5; }
   to { opacity: 1; scale: 1; }
+}
+
+/* --- Diaporama ("photos": "diaporama") : une image à la fois, en fondu --- */
+#diaporama {
+  grid-row: 2;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  cursor: pointer;
+}
+
+#diaporama img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  scale: 0.97;
+  transition: opacity 0.5s ease, scale 0.6s ease;
+}
+
+#diaporama img.visible {
+  opacity: 1;
+  scale: 1;
 }
 
 /* --- Étagère ("photos": "etagere") : livres posés sur une tablette --- */
@@ -1046,6 +1086,7 @@ kbd {
 }
 
 #etagere[hidden],
+#diaporama[hidden],
 #quiz[hidden],
 #scene[hidden],
 #pile[hidden],
@@ -1161,6 +1202,7 @@ kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  #diaporama img,
   .ecran,
   .case img,
   #detail .detail-contenu > * {
