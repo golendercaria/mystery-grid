@@ -632,6 +632,95 @@ kbd {
   object-fit: fill;
 }
 
+/* --- Séquence ("photos": "sequence") : scène 16:9 sur toute la page --- */
+#sequence-zone {
+  grid-row: 1 / -1;
+  grid-column: 1; /* même case que la forme en rappel, qui passe par-dessus */
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+#sequence {
+  position: relative;
+  width: min(100cqw, 100cqh * 16 / 9);
+  aspect-ratio: 16 / 9;
+}
+
+#sequence img {
+  position: absolute;
+  height: auto;
+  /* ombre qui suit le contour (le 5.png a un fond transparent) */
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.22));
+  visibility: hidden;
+}
+
+#sequence img.arrive {
+  visibility: visible;
+}
+
+/* "groupe" : conteneur de toute la scène, les visuels y gardent leurs positions en % */
+.sequence-groupe {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* "levite" : une fois placé, le visuel flotte légèrement de haut en bas */
+#sequence img.levite {
+  animation: levite 3s ease-in-out infinite;
+}
+
+@keyframes levite {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sequence img.levite {
+    animation: none;
+  }
+}
+
+#detail-photos.en-sequence {
+  padding: 0;
+}
+
+/* la forme en rappel reste en haut, par-dessus la scène */
+#detail-photos.en-sequence #carrousel-motif {
+  grid-row: 1;
+  grid-column: 1;
+  margin-top: 1rem;
+  z-index: 1;
+}
+
+#detail-photos.en-sequence #carrousel-bas {
+  display: none;
+}
+
+/* --- Mini-app ("app") : au milieu, la plus grande possible en 16:9 --- */
+#app {
+  grid-row: 2;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+#app > * {
+  width: min(100cqw, 100cqh * 16 / 9) !important;
+}
+
 /* --- Effeuillage ("photos": "effeuillage") : visuels empilés, on les enlève un à un --- */
 #effeuillage {
   grid-row: 2;
@@ -1179,6 +1268,8 @@ kbd {
 #diaporama[hidden],
 #jeu[hidden],
 #effeuillage[hidden],
+#app[hidden],
+#sequence-zone[hidden],
 #quiz[hidden],
 #scene[hidden],
 #pile[hidden],

@@ -23,6 +23,23 @@
 //   "video" : une vidéo de pages/N/ jouée en boucle dans cette zone (sans le son), depuis
 //   le début à chaque ouverture de la page.
 //   "eclairs": true : des éclairs bleus zèbrent la page par moments (eclairs.js).
+//   "photos": "sequence" + "sequence": [...] : les visuels arrivent l'un après l'autre et
+//   restent à leur place. Pour chacun : "image", "entree" ("grand" : en grand au centre
+//   puis glisse à sa place ; "bas" : monte du bas de l'écran ; "milieu" ou "fondu" :
+//   apparaît sur place en fondu, en grandissant un peu), "levite": true (une fois placé, il flotte
+//   doucement de haut en bas), "x" et "largeur" en % de la
+//   largeur de la scène (16:9, toute la page), "y" en % de sa hauteur (bord haut),
+//   "rotation" en degrés (facultatif), "plan" : ordre de superposition (plus grand = devant ;
+//   sans "plan", un visuel passe devant ceux d'avant), "decalage" : glissement horizontal
+//   (en % de la largeur, négatif = vers la gauche) 1 s après que tout est en place,
+//   "rotationFinale" : angle vers lequel il pivote pendant ce glissement.
+//   "attente" : secondes de pause avant que ce visuel apparaisse.
+//   "groupe": "nom" : les visuels d'un même groupe sont dans un conteneur commun ; avec
+//   "groupes": { "nom": { "decalage", "rotationFinale", "plan" } } sur la case, tout le
+//   bloc glisse et pivote (autour de son centre) en même temps que les "decalage".
+//   "app": "app.html" : une mini-app de pages/N/ (bloc HTML autonome) au milieu de la page ;
+//   elle reçoit les touches tant qu'elle est à l'écran. Relancer outils/generer-photos.py
+//   après l'avoir modifiée.
 //   "photos": "effeuillage" : les visuels de pages/N/ empilés (un peu de travers) ; espace
 //   (ou →) enlève celui du dessus, ← le remet ; après le dernier, la pile se reforme.
 //   "photos": "diaporama" : les visuels de pages/N/ un par un, en fondu ; espace (ou →)
@@ -144,8 +161,22 @@ window.GRILLE = {
     },
     { "forme": "02.svg", "texteDemiTour": 4, "photos": "diaporama", "eclairs": true },
     { "forme": "03.svg" },
-    { "forme": "04.svg" },
-    { "forme": "05.svg" },
+    {
+      "forme": "04.svg",
+      "photos": "sequence",
+      "groupes": { "magazines": { "decalage": -6, "rotationFinale": -15, "plan": 1 } },
+      "sequence": [
+        { "image": "1.jpg", "entree": "grand", "x": 2, "y": 44.5, "largeur": 40 },
+        { "image": "2.jpg", "entree": "grand", "x": 73, "y": 66.8, "largeur": 25 },
+        { "image": "3.jpg", "entree": "grand", "x": 73, "y": 35.4, "largeur": 25 },
+        { "image": "4.png", "entree": "bas", "x": 55.4, "y": 25.4, "largeur": 16.6 },
+        { "image": "5.png", "entree": "milieu", "attente": 1, "x": 37, "y": 37, "largeur": 21, "levite": true },
+        { "image": "6.png", "groupe": "magazines", "entree": "fondu", "attente": 1.5, "x": 3.71, "y": 5.99, "largeur": 28.67, "rotation": 5, "plan": 3 },
+        { "image": "7.png", "groupe": "magazines", "entree": "fondu", "x": 2.84, "y": 8.74, "largeur": 30.51, "rotation": 5, "plan": 2, "decalage": 12, "rotationFinale": 20 },
+        { "image": "8.png", "groupe": "magazines", "entree": "fondu", "x": 3.06, "y": 8.83, "largeur": 30.09, "rotation": 5, "plan": 1, "decalage": 22, "rotationFinale": 35 }
+      ]
+    },
+    { "forme": "05.svg", "app": "app.html" },
 
     { "forme": "06.svg", "texteAnime": "assets/animations/pepites.svg" },
     { "forme": "07.svg", "photos": "tuiles" },

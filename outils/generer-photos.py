@@ -4,6 +4,8 @@ Liste les photos de chaque page de détail pour la page (qui ne peut pas lire un
 dossier elle-même en file://).
 
 Les photos de la case data-index="N" se rangent dans pages/N/ (jpg, png, webp, gif, avif, svg).
+Les fichiers .html de pages/N/ (mini-apps, option "app" dans grid.js) sont aussi copiés
+dans photos.js, pour que la page puisse les insérer.
 Écrit photos.js. À relancer après avoir ajouté, retiré ou renommé des photos :
 
     python3 outils/generer-photos.py
@@ -57,6 +59,14 @@ for liste in photos.values():
             texte = re.sub(r"<\?xml.*?\?>|<!--.*?-->", "", texte, flags=re.S).strip()
             sources_svg[chemin] = texte
 
+# mini-apps (pages/N/*.html) : leur contenu est inséré tel quel dans la page
+apps = {}
+if DOSSIER.exists():
+    for f in sorted(DOSSIER.glob("*/*.html")):
+        if f.parent.name.isdigit():
+            apps[f.relative_to(RACINE).as_posix()] = f.read_text(encoding="utf-8")
+            print(f"  {f.relative_to(RACINE).as_posix()} : mini-app")
+
 # images de fin du chrono (« TIME OUT ») : une est tirée au hasard à chaque fois
 TIMEOUT = RACINE / "assets" / "timeout"
 timeout = (
@@ -73,7 +83,10 @@ SORTIE.write_text(
     "// Contenu des SVG listés ci-dessus.\n"
     "window.SOURCES_SVG = " + json.dumps(sources_svg, ensure_ascii=False) + ";\n"
     "// Images de fin du chrono (assets/timeout/).\n"
-    "window.TIMEOUT = " + json.dumps(timeout, ensure_ascii=False) + ";\n",
+    "window.TIMEOUT = " + json.dumps(timeout, ensure_ascii=False) + ";\n"
+    "// Mini-apps (pages/N/*.html), insérées telles quelles (option \"app\" dans grid.js).\n"
+    # "</" échappé : le contenu ne doit pas pouvoir fermer une balise <script> englobante
+    "window.APPS = " + json.dumps(apps, ensure_ascii=False).replace("</", "<\\/") + ";\n",
     encoding="utf-8",
 )
 print(f"→ {SORTIE.name}")

@@ -182,13 +182,22 @@ function remplirDetail(c, i) {
   const enQuiz = c.photos === "quiz" && Array.isArray(c.quiz);
   quizEl.hidden = !enQuiz;
   construireQuiz(enQuiz ? c.quiz : []);
+  // séquence : les visuels arrivent un par un et se rangent à leur place
+  const enSequence = c.photos === "sequence" && Array.isArray(c.sequence);
+  sequenceZone.hidden = !enSequence;
+  conteneurPhotos.classList.toggle("en-sequence", enSequence);
+  construireSequence(enSequence ? c.sequence : [], i, c.groupes);
+  // mini-app : le contenu de pages/N/<app> (copié dans photos.js) au milieu de la page
+  const enApp = !!c.app;
+  appEl.hidden = !enApp;
+  construireApp(enApp ? `pages/${i}/${c.app}` : null);
   // jeu : la page reste vide, le conteneur #jeu (plein écran) accueille le jeu
   const enJeu = c.photos === "jeu";
   jeuEl.hidden = !enJeu;
   if (enJeu) construireJeu(c, fond, i);
   else videoJeu = null;
   conteneurPhotos.classList.toggle("en-jeu", enJeu);
-  const contenu = photos.length > 0 || enQuiz || enJeu;
+  const contenu = photos.length > 0 || enQuiz || enJeu || enApp || enSequence;
   detail.classList.toggle("avec-photos", contenu);
   conteneurPhotos.hidden = !contenu;
   if (!contenu) return;
@@ -251,12 +260,12 @@ function remplirDetail(c, i) {
   composition.hidden = !familles;
   alignes.hidden = !cote;
   carrouselScene.hidden =
-    familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz || enDiaporama || enJeu || enEffeuillage;
+    familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz || enDiaporama || enJeu || enEffeuillage || enApp || enSequence;
   // une seule photo : elle flotte doucement (CSS), sans compteur ni défilement
   carrouselScene.classList.toggle("unique", photos.length === 1);
   // une seule photo : pas de compteur ni de défilement, juste la photo
   carrouselCompteur.hidden =
-    familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz || enJeu || photos.length < 2;
+    familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz || enJeu || enApp || enSequence || photos.length < 2;
   // le diaporama garde le compteur « n / total », mais sans barre de défilement auto
   if (enDiaporama || enEffeuillage) carrouselBas.classList.remove("compte");
   composition.replaceChildren();
@@ -271,7 +280,7 @@ function remplirDetail(c, i) {
     rognerSvg(alignes);
     animerBulles();
   }
-  if (familles || cote || tuiles || enPile || enScene || enEtagere || enDiaporama || enJeu || enEffeuillage) {
+  if (familles || cote || tuiles || enPile || enScene || enEtagere || enDiaporama || enJeu || enEffeuillage || enApp || enSequence) {
     composition.familles = familles ? grouperParFamille(photos) : [];
     composition.index = -1;
     carrousel.photos = [];
@@ -814,6 +823,208 @@ function montrerFamille(k, parUtilisateur = false) {
 
 // --- Carrousel des photos ---
 const conteneurPhotos = document.getElementById("detail-photos");
+// --- Séquence ("photos": "sequence" + "sequence": [...]) : les visuels arrivent l'un
+// après l'autre puis restent à leur place. Pour chacun : "image", "entree" ("grand" :
+// apparaît en grand au centre puis glisse à sa place ; "bas" : monte du bas de l'écran ;
+// "milieu" ou "fondu" : apparaît sur place en fondu, en grandissant un peu),
+// et sa place finale dans la scène (16:9, la plus grande possible) : "x" et "largeur" en %
+// de la largeur de la scène, "y" en % de sa hauteur (bord haut du visuel) ; "rotation" en degrés ;
+// "decalage" : glissement horizontal (en % de la largeur) une fois toute la séquence en place,
+// "rotationFinale" : angle (degrés) vers lequel il pivote pendant ce glissement.
+const sequenceEl = document.getElementById("sequence");
+const sequenceZone = document.getElementById("sequence-zone");
+// vitesse globale : toutes les durées ci-dessous sont divisées par ce nombre
+const SEQUENCE_VITESSE = 1;
+const SEQUENCE_APPARITION = 333 / SEQUENCE_VITESSE; // ms : le visuel apparaît en grand
+const SEQUENCE_POSE = 4900 / SEQUENCE_VITESSE; // ms : il reste en grand
+const SEQUENCE_POSE_BAS = 1500 / SEQUENCE_VITESSE; // ms : attente après un visuel monté du bas
+const SEQUENCE_DEPLACEMENT = 533 / SEQUENCE_VITESSE; // ms : il glisse à sa place
+const SEQUENCE_MONTEE = 600 / SEQUENCE_VITESSE; // ms : un visuel qui monte du bas
+const SEQUENCE_MILIEU = 733 / SEQUENCE_VITESSE; // ms : un visuel qui apparaît en fondu
+const SEQUENCE_ATTENTE = 150 / SEQUENCE_VITESSE; // ms avant de démarrer l'animation suivante
+const SEQUENCE_REBOND = 30; // px : un visuel monté du bas dépasse sa place de tant, puis redescend
+const SEQUENCE_GRAND = 0.6; // largeur « en grand » : 60 % de la scène
+const SEQUENCE_FIN_DECALAGE = 1500 / SEQUENCE_VITESSE; // ms après la fin de la séquence avant les "decalage"
+const SEQUENCE_DECALAGE = 1050 / SEQUENCE_VITESSE; // ms : durée d'un "decalage"
+const sequence = { elements: [], groupes: [], minuteurs: [] };
+
+function construireSequence(liste, i, groupes = {}) {
+  arreterSequence();
+  sequence.elements = liste.map((el) => {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.src = `pages/${i}/${el.image}`;
+    img.entree = el.entree || "grand";
+    img.levite = !!el.levite;
+    img.decalage = el.decalage || 0;
+    img.attente = (el.attente || 0) * 1000; // "attente" : secondes avant son apparition
+    img.rotationFinale = el.rotationFinale ?? null;
+    Object.assign(img.style, { left: `${el.x}%`, top: `${el.y}%`, width: `${el.largeur}%` });
+    if (el.rotation) img.style.rotate = `${el.rotation}deg`; // inclinaison finale
+    if (el.plan !== undefined) img.style.zIndex = el.plan; // ordre de superposition
+    img.groupe = el.groupe || null;
+    return img;
+  });
+  // "groupe" : les visuels d'un même groupe sont dans un conteneur commun (toute la scène),
+  // qui peut glisser et pivoter d'un bloc ("groupes" dans grid.js)
+  const conteneurs = {};
+  sequence.groupes = [];
+  const enfants = [];
+  sequence.elements.forEach((img) => {
+    if (!img.groupe) return enfants.push(img);
+    let g = conteneurs[img.groupe];
+    if (!g) {
+      g = conteneurs[img.groupe] = document.createElement("div");
+      g.className = "sequence-groupe";
+      const reglages = groupes[img.groupe] || {};
+      g.decalage = reglages.decalage || 0;
+      g.rotationFinale = reglages.rotationFinale ?? null;
+      if (reglages.plan !== undefined) g.style.zIndex = reglages.plan;
+      sequence.groupes.push(g);
+      enfants.push(g);
+    }
+    g.appendChild(img);
+  });
+  sequenceEl.replaceChildren(...enfants);
+}
+
+function arreterSequence() {
+  sequence.minuteurs.forEach(clearTimeout);
+  sequence.minuteurs = [];
+  sequence.groupes.forEach((g) => g.getAnimations().forEach((a) => a.cancel()));
+  sequence.elements.forEach((img) => {
+    img.getAnimations().forEach((a) => a.cancel());
+    img.classList.remove("arrive", "levite");
+  });
+}
+
+function animerVisuel(img) {
+  img.classList.add("arrive");
+  const scene = sequenceEl.getBoundingClientRect();
+  const r = img.getBoundingClientRect();
+  if (img.entree === "bas") {
+    // part juste sous le bas de l'écran
+    const dy = innerHeight - r.top;
+    // monte un peu plus haut que sa place, puis redescend : petit rebond
+    img.animate(
+      [
+        { transform: `translateY(${dy}px)`, easing: "cubic-bezier(.2,.7,.35,1)" },
+        { transform: `translateY(${-SEQUENCE_REBOND}px)`, offset: 0.65, easing: "ease-in-out" },
+        { transform: "none" },
+      ],
+      { duration: SEQUENCE_MONTEE * 1.4 }
+    );
+    return SEQUENCE_MONTEE * 1.4;
+  }
+  if (img.entree === "milieu" || img.entree === "fondu") {
+    // apparaît sur place, en fondu, en grandissant un peu (sans glisser sur le côté)
+    img.animate(
+      [
+        { transform: "scale(0.92)", opacity: 0 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: SEQUENCE_MILIEU, easing: "cubic-bezier(.4,0,.2,1)" }
+    );
+    return SEQUENCE_MILIEU;
+  }
+  // « grand » : centré dans la scène, à SEQUENCE_GRAND de sa largeur
+  const s = (scene.width * SEQUENCE_GRAND) / r.width;
+  const dx = scene.left + scene.width / 2 - (r.left + r.width / 2);
+  const dy = scene.top + scene.height / 2 - (r.top + r.height / 2);
+  const grand = `translate(${dx}px, ${dy}px) scale(${s})`;
+  const total = SEQUENCE_APPARITION + SEQUENCE_POSE + SEQUENCE_DEPLACEMENT;
+  img.animate(
+    [
+      { transform: `${grand} scale(0.9)`, opacity: 0, zIndex: 10 },
+      { transform: grand, opacity: 1, offset: SEQUENCE_APPARITION / total, easing: "ease-in-out", zIndex: 10 },
+      { transform: grand, opacity: 1, offset: (SEQUENCE_APPARITION + SEQUENCE_POSE) / total, easing: "cubic-bezier(.6,0,.25,1)", zIndex: 10 },
+      { transform: "none", opacity: 1, zIndex: 10 },
+    ],
+    { duration: total, easing: "ease-out" }
+  );
+  return total;
+}
+
+function lancerSequence() {
+  arreterSequence();
+  if (reduireMouvement) {
+    sequence.elements.forEach((img) => img.classList.add("arrive"));
+    return;
+  }
+  let t = 300;
+  sequence.elements.forEach((img) => {
+    t += img.attente;
+    sequence.minuteurs.push(
+      setTimeout(() => {
+        const duree = animerVisuel(img);
+        // "levite" : une fois à sa place, il flotte doucement
+        if (img.levite) sequence.minuteurs.push(setTimeout(() => img.classList.add("levite"), duree));
+      }, t)
+    );
+    // un visuel « grand » : le suivant démarre dès qu'il part vers sa place ;
+    // « bas » : une fois arrivé, on le laisse regarder un moment (SEQUENCE_POSE_BAS) ;
+    // les autres : le suivant démarre quand il est arrivé
+    const durees = { bas: SEQUENCE_MONTEE * 1.4 + SEQUENCE_POSE_BAS, milieu: SEQUENCE_MILIEU, fondu: SEQUENCE_MILIEU };
+    t += (durees[img.entree] ?? SEQUENCE_APPARITION + SEQUENCE_POSE) + SEQUENCE_ATTENTE;
+  });
+  // "decalage" : quand tout est en place (+ SEQUENCE_FIN_DECALAGE), certains visuels
+  // glissent encore un peu (x en % de la largeur de la scène)
+  sequence.minuteurs.push(
+    setTimeout(() => {
+      sequence.elements.forEach((img) => {
+        if (!img.decalage && img.rotationFinale === null) return;
+        const depart = parseFloat(img.style.left);
+        const debut = { left: `${depart}%` };
+        const fin = { left: `${depart + img.decalage}%` };
+        // "rotationFinale" : il pivote en même temps jusqu'à cet angle
+        if (img.rotationFinale !== null) {
+          debut.rotate = img.style.rotate || "0deg";
+          fin.rotate = `${img.rotationFinale}deg`;
+        }
+        img.animate([debut, fin], {
+          duration: SEQUENCE_DECALAGE,
+          easing: "cubic-bezier(.4,0,.2,1)",
+          fill: "forwards",
+        });
+      });
+      // groupes : en même temps, tout le bloc glisse et pivote autour de son centre
+      sequence.groupes.forEach((g) => {
+        if (!g.decalage && g.rotationFinale === null) return;
+        const scene = sequenceEl.getBoundingClientRect();
+        const boites = [...g.children].map((img) => img.getBoundingClientRect());
+        const cx = (Math.min(...boites.map((b) => b.left)) + Math.max(...boites.map((b) => b.right))) / 2;
+        const cy = (Math.min(...boites.map((b) => b.top)) + Math.max(...boites.map((b) => b.bottom))) / 2;
+        g.style.transformOrigin = `${cx - scene.left}px ${cy - scene.top}px`;
+        g.animate(
+          [
+            { transform: "none" },
+            { transform: `translateX(${g.decalage}%) rotate(${g.rotationFinale ?? 0}deg)` },
+          ],
+          { duration: SEQUENCE_DECALAGE, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }
+        );
+      });
+    }, t - SEQUENCE_ATTENTE + SEQUENCE_FIN_DECALAGE)
+  );
+}
+
+// --- Mini-app ("app": "app.html") : un bloc HTML autonome (ex. une animation dans un
+// iframe + son script), inséré dans #app ; il est recréé à chaque ouverture de la page
+// (l'app repart du début) et retiré quand on la quitte
+const appEl = document.getElementById("app");
+
+function construireApp(chemin) {
+  appEl.replaceChildren();
+  const html = chemin && (window.APPS || {})[chemin];
+  if (!html) return;
+  appEl.innerHTML = html;
+  // les <script> insérés par innerHTML ne s'exécutent pas : on les recrée
+  appEl.querySelectorAll("script").forEach((ancien) => {
+    const script = document.createElement("script");
+    script.textContent = ancien.textContent;
+    ancien.replaceWith(script);
+  });
+}
+
 // --- Effeuillage ("photos": "effeuillage") : les visuels empilés, chacun un peu de
 // travers ; espace / → : celui du dessus s'envole et révèle le suivant ; ← : il revient ;
 // après le dernier, toute la pile se reforme
@@ -1106,6 +1317,9 @@ function agrandir(cellule) {
     boutonRetour.focus({ preventScroll: true });
     lancerMinuteurPage();
     if (avecEclairs) lancerEclairs();
+    // mini-app : elle reçoit espace / flèches ; le bouton Retour ne doit pas garder le focus
+    // (espace le « cliquerait »)
+    if (!appEl.hidden) document.activeElement?.blur();
     if (videoJeu && !jeuEl.hidden) {
       videoJeu.currentTime = 0;
       videoJeu.play().catch(() => {});
@@ -1118,6 +1332,7 @@ function agrandir(cellule) {
     if (pile.cartes.length && !pileEl.hidden) relancerPile();
     placerEtagere(); // la page est maintenant à sa taille réelle
     if (!etagereEl.hidden) relancerEtagere();
+    if (!sequenceZone.hidden) lancerSequence();
     if (composition.familles?.length && !composition.hidden) {
       montrerFamille(0);
       relancerFamilles();
@@ -1312,7 +1527,10 @@ function fermerDetail() {
   changerEtape("transition");
   arreterMinuteurPage();
   arreterEclairs();
+  sequence.minuteurs.forEach(clearTimeout);
   videoJeu?.pause();
+  // la mini-app s'arrête : elle sera recréée à la prochaine ouverture
+  if (!appEl.hidden) setTimeout(() => appEl.replaceChildren(), 500);
   const cellule = celluleOuverte;
   arreterDefilement();
   clearInterval(minuteurFamilles);
