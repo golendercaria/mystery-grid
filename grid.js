@@ -40,6 +40,7 @@
 //   "app": "app.html" : une mini-app de pages/N/ (bloc HTML autonome) au milieu de la page ;
 //   elle reçoit les touches tant qu'elle est à l'écran. Relancer outils/generer-photos.py
 //   après l'avoir modifiée.
+//   "pleinEcran": true (avec "diaporama") : les images couvrent toute la page.
 //   "photos": "effeuillage" : les visuels de pages/N/ empilés (un peu de travers) ; espace
 //   (ou →) enlève celui du dessus, ← le remet ; après le dernier, la pile se reforme.
 //   "photos": "diaporama" : les visuels de pages/N/ un par un, en fondu ; espace (ou →)
@@ -182,7 +183,7 @@ window.GRILLE = {
     { "forme": "07.svg", "photos": "tuiles" },
     { "forme": "08.svg" },
     { "forme": "09.svg", "photos": "effeuillage", "chrono": 180 },
-    { "forme": "10.svg" },
+    { "forme": "10.svg", "photos": "diaporama", "pleinEcran": true },
 
     { "forme": "11.svg", "photos": "familles" },
     {

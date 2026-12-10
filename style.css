@@ -783,6 +783,40 @@ kbd {
   transition: opacity 0.5s ease, scale 0.6s ease;
 }
 
+/* "pleinEcran" : l'image couvre toute la page (rognée si besoin) */
+#detail-photos.plein-ecran {
+  padding: 0;
+}
+
+#detail-photos.plein-ecran #carrousel-motif,
+#detail-photos.plein-ecran #carrousel-bas {
+  display: none;
+}
+
+#detail-photos.plein-ecran #diaporama {
+  grid-row: 1 / -1;
+  cursor: default;
+  overflow: hidden;
+}
+
+/* l'image s'agrandit très lentement jusqu'à 115 % une fois la page ouverte */
+#detail.actif #detail-photos.plein-ecran #diaporama img.visible {
+  animation: zoom-lent 60s ease-out forwards;
+}
+
+@keyframes zoom-lent {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 1.15;
+  }
+}
+
+#detail-photos.plein-ecran #diaporama img {
+  object-fit: cover;
+}
+
 #diaporama img.visible {
   opacity: 1;
   scale: 1;
@@ -1385,6 +1419,9 @@ kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  #detail.actif #detail-photos.plein-ecran #diaporama img.visible {
+    animation: none;
+  }
   #diaporama img,
   .feuille,
   .ecran,

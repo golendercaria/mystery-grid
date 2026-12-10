@@ -45,29 +45,30 @@ window.PHOTOS = {
     "pages/6/25.png"
   ],
   "7": [
-    "pages/7/0.jpg",
     "pages/7/1.jpg",
     "pages/7/2.jpg",
     "pages/7/3.jpg",
     "pages/7/4.jpg",
     "pages/7/5.jpg",
-    "pages/7/6.jpeg",
-    "pages/7/7.jpeg",
-    "pages/7/8.jpg",
-    "pages/7/9.jpg",
-    "pages/7/10.gif",
+    "pages/7/6.jpg",
+    "pages/7/7.png",
+    "pages/7/8.jpeg",
+    "pages/7/9.jpeg",
     "pages/7/11.jpg",
     "pages/7/12.jpg",
-    "pages/7/13.jpg",
+    "pages/7/13.gif",
     "pages/7/14.jpg",
-    "pages/7/15.png",
-    "pages/7/16.png",
-    "pages/7/17.png",
-    "pages/7/18.jpeg",
-    "pages/7/19.PNG",
-    "pages/7/20.PNG",
-    "pages/7/21.jpeg",
-    "pages/7/22.png"
+    "pages/7/15.jpg",
+    "pages/7/16.jpg",
+    "pages/7/17.jpg",
+    "pages/7/18.jpg",
+    "pages/7/19.png",
+    "pages/7/20.png",
+    "pages/7/21.png",
+    "pages/7/22.jpg",
+    "pages/7/23.PNG",
+    "pages/7/24.PNG",
+    "pages/7/25.jpeg"
   ],
   "8": [
     "pages/8/PEPITCH.jpg",
@@ -102,6 +103,9 @@ window.PHOTOS = {
     "pages/8/PEPITCH30.jpg",
     "pages/8/PEPITCH31.jpg",
     "pages/8/PEPITCH32.jpg"
+  ],
+  "9": [
+    "pages/9/1.png"
   ],
   "10": [
     "pages/10/Betty1.jpg",

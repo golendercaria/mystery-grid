@@ -246,6 +246,8 @@ function remplirDetail(c, i) {
   // diaporama : une image à la fois, la suivante à la touche espace
   const enDiaporama = c.photos === "diaporama";
   diaporamaEl.hidden = !enDiaporama;
+  // "pleinEcran" : les images couvrent toute la page (sans la forme en rappel)
+  conteneurPhotos.classList.toggle("plein-ecran", enDiaporama && !!c.pleinEcran);
   construireDiaporama(enDiaporama ? photos : []);
   // pile de cartes (lancée quand la page est ouverte)
   const enPile = c.photos === "pile";
@@ -268,6 +270,8 @@ function remplirDetail(c, i) {
     familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz || enJeu || enApp || enSequence || photos.length < 2;
   // le diaporama garde le compteur « n / total », mais sans barre de défilement auto
   if (enDiaporama || enEffeuillage) carrouselBas.classList.remove("compte");
+  // diaporama d'une seule image : juste l'image en grand, sans compteur
+  if (enDiaporama && photos.length < 2) carrouselCompteur.hidden = true;
   composition.replaceChildren();
   alignes.replaceChildren(
     ...(cote ? photos : []).map((src, k) => {
