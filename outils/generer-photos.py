@@ -33,8 +33,10 @@ def est_image(f):
 
 
 def ordre_naturel(f):
-    """2.jpg avant 10.jpg : les nombres des noms sont comparés comme des nombres."""
-    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", f.name)]
+    """2.jpg avant 10.jpg : les nombres des noms sont comparés comme des nombres ;
+    un nom sans numéro passe avant les numérotés (PEPITCH.jpg, PEPITCH2.jpg…)."""
+    morceaux = [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", f.stem)]
+    return morceaux, f.suffix.lower()
 
 
 photos = {}

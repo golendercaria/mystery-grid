@@ -230,6 +230,10 @@ function remplirDetail(c, i) {
   etagereEl.hidden = !enEtagere;
   etagereEl.replaceChildren();
   if (enEtagere) construireEtagere(c.etagere, i);
+  // effeuillage : visuels empilés, espace enlève celui du dessus
+  const enEffeuillage = c.photos === "effeuillage";
+  effeuillageEl.hidden = !enEffeuillage;
+  construireEffeuillage(enEffeuillage ? photos : []);
   // diaporama : une image à la fois, la suivante à la touche espace
   const enDiaporama = c.photos === "diaporama";
   diaporamaEl.hidden = !enDiaporama;
@@ -247,14 +251,14 @@ function remplirDetail(c, i) {
   composition.hidden = !familles;
   alignes.hidden = !cote;
   carrouselScene.hidden =
-    familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz || enDiaporama || enJeu;
+    familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz || enDiaporama || enJeu || enEffeuillage;
   // une seule photo : elle flotte doucement (CSS), sans compteur ni défilement
   carrouselScene.classList.toggle("unique", photos.length === 1);
   // une seule photo : pas de compteur ni de défilement, juste la photo
   carrouselCompteur.hidden =
     familles || cote || tuiles || enPile || enScene || enEtagere || enQuiz || enJeu || photos.length < 2;
   // le diaporama garde le compteur « n / total », mais sans barre de défilement auto
-  if (enDiaporama) carrouselBas.classList.remove("compte");
+  if (enDiaporama || enEffeuillage) carrouselBas.classList.remove("compte");
   composition.replaceChildren();
   alignes.replaceChildren(
     ...(cote ? photos : []).map((src, k) => {
@@ -267,7 +271,7 @@ function remplirDetail(c, i) {
     rognerSvg(alignes);
     animerBulles();
   }
-  if (familles || cote || tuiles || enPile || enScene || enEtagere || enDiaporama || enJeu) {
+  if (familles || cote || tuiles || enPile || enScene || enEtagere || enDiaporama || enJeu || enEffeuillage) {
     composition.familles = familles ? grouperParFamille(photos) : [];
     composition.index = -1;
     carrousel.photos = [];
@@ -810,6 +814,68 @@ function montrerFamille(k, parUtilisateur = false) {
 
 // --- Carrousel des photos ---
 const conteneurPhotos = document.getElementById("detail-photos");
+// --- Effeuillage ("photos": "effeuillage") : les visuels empilés, chacun un peu de
+// travers ; espace / → : celui du dessus s'envole et révèle le suivant ; ← : il revient ;
+// après le dernier, toute la pile se reforme
+const effeuillageEl = document.getElementById("effeuillage");
+const effeuillage = { feuilles: [], index: 0 };
+
+function construireEffeuillage(photos) {
+  effeuillage.index = 0;
+  effeuillage.feuilles = photos.map((src, k) => {
+    const feuille = document.createElement("div");
+    feuille.className = "feuille";
+    // la première bien droite, les autres légèrement de travers
+    feuille.angle = k === 0 ? 0 : (Math.random() * 2 - 1) * 3.5;
+    feuille.sens = Math.random() < 0.5 ? -1 : 1; // part à gauche ou à droite
+    const img = document.createElement("img");
+    img.alt = "";
+    img.src = src;
+    img.addEventListener(
+      "load",
+      () => feuille.style.setProperty("--ratio", `${img.naturalWidth} / ${img.naturalHeight}`),
+      { once: true }
+    );
+    feuille.appendChild(img);
+    return feuille;
+  });
+  effeuillageEl.replaceChildren(...effeuillage.feuilles);
+  placerFeuilles();
+}
+
+function placerFeuilles() {
+  const { feuilles, index } = effeuillage;
+  const n = feuilles.length;
+  if (!n) return;
+  feuilles.forEach((f, k) => {
+    const enlevee = k < index;
+    f.style.zIndex = n - k;
+    f.classList.toggle("enlevee", enlevee);
+    // seules les 3 du dessus se voient (sinon les ombres et les bords s'accumulent)
+    f.classList.toggle("enfouie", k - index >= 3);
+    f.style.transform = enlevee
+      ? `translate(-50%, -50%) translateX(${f.sens * 115}vw) translateY(-8vh) rotate(${f.sens * 28}deg)`
+      : `translate(-50%, -50%) rotate(${f.angle}deg)`;
+  });
+  carrouselCompteur.textContent = `${index + 1} / ${n}`;
+}
+
+function enleverFeuille() {
+  const n = effeuillage.feuilles.length;
+  if (!n) return;
+  // après le dernier visuel : tout revient sur la pile
+  effeuillage.index = effeuillage.index < n - 1 ? effeuillage.index + 1 : 0;
+  placerFeuilles();
+}
+
+function remettreFeuille() {
+  if (effeuillage.index === 0) return;
+  effeuillage.index--;
+  placerFeuilles();
+}
+
+effeuillageEl.addEventListener("click", enleverFeuille);
+
 // --- Diaporama ("photos": "diaporama") : une image à la fois, en fondu ;
 // espace / → : la suivante (après la dernière, retour à la première), ← : la précédente
 const diaporamaEl = document.getElementById("diaporama");
@@ -1365,6 +1431,14 @@ document.addEventListener("keydown", (e) => {
     const touche = e.key.toUpperCase();
     const k = LETTRES.includes(touche) ? LETTRES.indexOf(touche) : "1234".indexOf(e.key);
     if (!quiz.repondu && k >= 0 && k < (quiz.questions[quiz.index]?.reponses.length || 0)) repondre(k);
+  }
+  if (etape() === "detail" && effeuillage.feuilles.length && !effeuillageEl.hidden) {
+    if (e.code === "Space" || e.key === "ArrowRight") {
+      e.preventDefault();
+      document.activeElement?.blur(); // espace ne doit pas « cliquer » le bouton Retour
+      enleverFeuille();
+    }
+    if (e.key === "ArrowLeft") remettreFeuille();
   }
   if (etape() === "detail" && diaporama.images.length && !diaporamaEl.hidden) {
     if (e.code === "Space" || e.key === "ArrowRight") {

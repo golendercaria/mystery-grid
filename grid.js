@@ -23,6 +23,8 @@
 //   "video" : une vidéo de pages/N/ jouée en boucle dans cette zone (sans le son), depuis
 //   le début à chaque ouverture de la page.
 //   "eclairs": true : des éclairs bleus zèbrent la page par moments (eclairs.js).
+//   "photos": "effeuillage" : les visuels de pages/N/ empilés (un peu de travers) ; espace
+//   (ou →) enlève celui du dessus, ← le remet ; après le dernier, la pile se reforme.
 //   "photos": "diaporama" : les visuels de pages/N/ un par un, en fondu ; espace (ou →)
 //   passe au suivant, ← revient au précédent ; après le dernier, retour au premier.
 //   "photos": "pile" : les visuels empilés comme un jeu de cartes ; celui du dessus
@@ -148,7 +150,7 @@ window.GRILLE = {
     { "forme": "06.svg", "texteAnime": "assets/animations/pepites.svg" },
     { "forme": "07.svg", "photos": "tuiles" },
     { "forme": "08.svg" },
-    { "forme": "09.svg" },
+    { "forme": "09.svg", "photos": "effeuillage", "chrono": 180 },
     { "forme": "10.svg" },
 
     { "forme": "11.svg", "photos": "familles" },
