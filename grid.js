@@ -40,6 +40,7 @@
 //   "app": "app.html" : une mini-app de pages/N/ (bloc HTML autonome) au milieu de la page ;
 //   elle reçoit les touches tant qu'elle est à l'écran. Relancer outils/generer-photos.py
 //   après l'avoir modifiée.
+//   "intervalle" : secondes entre deux photos du carrousel (3 par défaut).
 //   "pleinEcran": true (avec "diaporama") : les images couvrent toute la page.
 //   "photos": "effeuillage" : les visuels de pages/N/ empilés (un peu de travers) ; espace
 //   (ou →) enlève celui du dessus, ← le remet ; après le dernier, la pile se reforme.
@@ -223,6 +224,6 @@ window.GRILLE = {
         { "image": "2.png", "entree": "zoom", "left": "20vw", "top": "40vh", "largeur": "26vw" }
       ]
     },
-    { "forme": "20.svg" }
+    { "forme": "20.svg", "intervalle": 5 }
   ]
 };

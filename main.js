@@ -295,6 +295,7 @@ function remplirDetail(c, i) {
 
   carrousel.photos = photos;
   carrousel.index = 0;
+  intervalleCarrousel = c.intervalle ? c.intervalle * 1000 : CARROUSEL_INTERVALLE;
   construireCarrousel(photos);
   montrerPhoto(0);
 }
@@ -1159,6 +1160,7 @@ const carrouselCompteur = document.getElementById("carrousel-compteur");
 const carrousel = { photos: [], index: -1 };
 
 const CARROUSEL_INTERVALLE = 3000; // ms : passage automatique à la photo suivante
+let intervalleCarrousel = CARROUSEL_INTERVALLE; // "intervalle" (secondes) dans grid.js
 const CARROUSEL_PAS_MAX = 40; // degrés max entre deux photos sur le cercle
 
 // une photo par élément, disposées sur un cercle vu de face (calcul dans placerPhotos)
@@ -1224,7 +1226,7 @@ let minuteurCarrousel = null;
 function relancerDefilement() {
   clearInterval(minuteurCarrousel);
   if (carrousel.photos.length < 2) return;
-  carrouselBas.style.setProperty("--intervalle", `${CARROUSEL_INTERVALLE}ms`);
+  carrouselBas.style.setProperty("--intervalle", `${intervalleCarrousel}ms`);
   carrouselBas.classList.remove("compte");
   void carrouselBas.offsetWidth; // relance la barre de progression
   carrouselBas.classList.add("compte");
@@ -1232,7 +1234,7 @@ function relancerDefilement() {
     if (etape() !== "detail" || document.hidden) return;
     montrerPhoto(carrousel.index + 1);
     relancerDefilement();
-  }, CARROUSEL_INTERVALLE);
+  }, intervalleCarrousel);
 }
 function arreterDefilement() {
   clearInterval(minuteurCarrousel);
