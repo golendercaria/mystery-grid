@@ -15,7 +15,8 @@ window.PHOTOS = {
     "pages/3/5.png",
     "pages/3/6.png",
     "pages/3/7.png",
-    "pages/3/8.png"
+    "pages/3/8.png",
+    "pages/3/9.jpg"
   ],
   "6": [
     "pages/6/1.jpg",
@@ -136,7 +137,8 @@ window.PHOTOS = {
     "pages/13/1.png",
     "pages/13/2.png",
     "pages/13/3.png",
-    "pages/13/4.png"
+    "pages/13/4.png",
+    "pages/13/5.png"
   ],
   "14": [
     "pages/14/1.png"
@@ -170,7 +172,12 @@ window.PHOTOS = {
     "pages/19/9.jpg",
     "pages/19/10.jpg",
     "pages/19/11.png",
-    "pages/19/12.png"
+    "pages/19/12.png",
+    "pages/19/13.png",
+    "pages/19/14.png",
+    "pages/19/15.jpg",
+    "pages/19/16.png",
+    "pages/19/17.png"
   ]
 };
 // Contenu des SVG listés ci-dessus.

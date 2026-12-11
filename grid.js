@@ -172,6 +172,7 @@ window.GRILLE = {
         { "image": "1.jpg", "entree": "grand", "x": 2, "y": 44.5, "largeur": 40 },
         { "image": "2.jpg", "entree": "grand", "x": 73, "y": 66.8, "largeur": 25 },
         { "image": "3.jpg", "entree": "grand", "x": 73, "y": 35.4, "largeur": 25 },
+        { "image": "9.jpg", "entree": "grand", "x": 73, "y": 2.17, "largeur": 25 },
         { "image": "4.png", "entree": "bas", "x": 55.4, "y": 25.4, "largeur": 16.6 },
         { "image": "5.png", "entree": "milieu", "attente": 1, "x": 37, "y": 37, "largeur": 21, "levite": true },
         { "image": "6.png", "groupe": "magazines", "entree": "fondu", "attente": 1.5, "x": 3.71, "y": 5.99, "largeur": 28.67, "rotation": 5, "plan": 3 },
