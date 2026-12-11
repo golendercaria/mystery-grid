@@ -15,7 +15,7 @@
 //   à la fois, en quinconce ; espace ou → passe à la famille suivante.
 //   "photos": "alignes" : les visuels de pages/N/ côte à côte au milieu de la page.
 //   "photos": "tuiles" : mur de tuiles sur toute la page ; les tuiles se retournent
-//   au hasard pour révéler les autres photos.
+//   au hasard pour révéler les autres photos. "tuilesVisibles" : nombre de tuiles (15 par défaut).
 //   "fond": "bg.png" : cette image de pages/N/ couvre tout le fond de la page.
 //   "photos": "jeu" : page vide (ni titre ni photos) ; le jeu s'intègre dans <div id="jeu-ecran">.
 //   "ecran" : { x, y, largeur, hauteur } en % de l'image de fond : la zone du jeu
@@ -40,6 +40,7 @@
 //   "app": "app.html" : une mini-app de pages/N/ (bloc HTML autonome) au milieu de la page ;
 //   elle reçoit les touches tant qu'elle est à l'écran. Relancer outils/generer-photos.py
 //   après l'avoir modifiée.
+//   "son" : un fichier audio de pages/N/ (mp3…) joué en boucle tant qu'on est sur la page.
 //   "intervalle" : secondes entre deux photos du carrousel (3 par défaut).
 //   "pleinEcran": true (avec "diaporama") : les images couvrent toute la page.
 //   "photos": "effeuillage" : les visuels de pages/N/ empilés (un peu de travers) ; espace
@@ -181,8 +182,8 @@ window.GRILLE = {
     { "forme": "05.svg", "app": "app.html" },
 
     { "forme": "06.svg", "texteAnime": "assets/animations/pepites.svg" },
-    { "forme": "07.svg", "photos": "tuiles" },
-    { "forme": "08.svg" },
+    { "forme": "07.svg", "photos": "tuiles", "tuilesVisibles": 8 },
+    { "forme": "08.svg", "son": "friends.mp3" },
     { "forme": "09.svg", "photos": "effeuillage", "chrono": 180 },
     { "forme": "10.svg", "photos": "diaporama", "pleinEcran": true },
 

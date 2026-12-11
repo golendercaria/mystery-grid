@@ -174,6 +174,8 @@ function remplirDetail(c, i) {
   detail.style.setProperty("--fond", fond ? `url("${encodeURI(fond)}")` : "none");
   detail.classList.toggle("avec-fond", !!fond);
   const photos = ((window.PHOTOS || {})[i] || []).filter((p) => p !== fond);
+  // "son" : un fichier audio de pages/N/ qui joue en boucle tant qu'on est sur la page
+  lancerSon(c.son ? `pages/${i}/${c.son}` : null);
   // éclairs bleus par moments (lancés quand la page est ouverte)
   avecEclairs = !!c.eclairs;
   // durée du chrono de cette page ("chrono" en secondes dans grid.js)
@@ -258,6 +260,7 @@ function remplirDetail(c, i) {
   murTuiles.hidden = !tuiles;
   murTuiles.replaceChildren();
   mur.photos = tuiles ? photos : [];
+  mur.visibles = c.tuilesVisibles || TUILES_VISIBLES; // "tuilesVisibles" dans grid.js
   conteneurPhotos.classList.toggle("familles", familles);
   composition.hidden = !familles;
   alignes.hidden = !cote;
@@ -513,7 +516,7 @@ pileEl.addEventListener("click", () => {
 const murTuiles = document.getElementById("tuiles");
 const TUILES_VISIBLES = 15; // nombre de tuiles visibles environ
 const TUILES_INTERVALLE = 1500; // ms entre deux retournements
-const mur = { photos: [], file: [], minuteur: null };
+const mur = { photos: [], file: [], minuteur: null, visibles: TUILES_VISIBLES };
 
 // grille de tuiles carrées qui remplit la zone, chacune avec deux faces (recto / verso)
 function construireMur() {
@@ -523,7 +526,7 @@ function construireMur() {
   const n = mur.photos.length;
   if (!n) return;
   const { width: L, height: H } = murTuiles.getBoundingClientRect();
-  const cote = Math.sqrt((L * H) / Math.min(TUILES_VISIBLES, n));
+  const cote = Math.sqrt((L * H) / Math.min(mur.visibles, n));
   const colonnes = Math.max(1, Math.round(L / cote));
   const rangees = Math.max(1, Math.min(Math.round(H / cote), Math.ceil(n / colonnes)));
   murTuiles.style.gridTemplateColumns = `repeat(${colonnes}, minmax(0, 1fr))`;
@@ -1528,11 +1531,82 @@ document.addEventListener("visibilitychange", () => {
 
 let avecEclairs = false;
 
+// --- Son de page ("son": "fichier.mp3") : démarre à l'ouverture (le clic sur la case
+// autorise la lecture), en boucle ; s'éteint en fondu quand on quitte la page
+const SON_FONDU = 600; // ms : fondu de sortie
+const SON_DELAI = 1500; // ms entre l'ouverture de la page et le début de la musique
+const SON_BAISSE_APRES = 5000; // ms de musique à 100 % avant de baisser le volume
+const SON_VOLUME_BAS = 0.3; // volume ensuite (30 %)
+const SON_BAISSE_DUREE = 1000; // ms : durée de la baisse
+let sonPage = null;
+let minuteurSon = null;
+
+function lancerSon(chemin) {
+  couperSon(0);
+  if (!chemin) return;
+  const son = (sonPage = new Audio(chemin));
+  son.loop = true;
+  // la lecture n'est permise que pendant le clic : on la « débloque » tout de suite
+  // (lecture muette aussitôt arrêtée), puis on la lance pour de bon après SON_DELAI
+  let lance = false;
+  son.muted = true;
+  son
+    .play()
+    .then(() => {
+      if (lance) return; // le vrai départ a déjà eu lieu (fichier long à charger)
+      son.pause();
+      son.currentTime = 0;
+    })
+    .catch(() => {});
+  minuteurSon = setTimeout(() => {
+    lance = true;
+    son.muted = false;
+    son.currentTime = 0;
+    if (sonPage === son && !document.hidden) son.play().catch(() => {});
+    // au bout de SON_BAISSE_APRES, le volume descend doucement à SON_VOLUME_BAS
+    minuteurSon = setTimeout(() => {
+      if (sonPage === son) changerVolume(son, SON_VOLUME_BAS, SON_BAISSE_DUREE);
+    }, SON_BAISSE_APRES);
+  }, SON_DELAI);
+}
+
+// fait passer le volume à « cible » en « duree » ms (minuteur : marche onglet caché)
+function changerVolume(son, cible, duree, fin) {
+  clearInterval(son.fondu);
+  const debut = performance.now();
+  const depart = son.volume;
+  son.fondu = setInterval(() => {
+    const t = Math.min(1, (performance.now() - debut) / duree);
+    son.volume = depart + (cible - depart) * t;
+    if (t === 1) {
+      clearInterval(son.fondu);
+      fin?.();
+    }
+  }, 30);
+}
+
+function couperSon(duree = SON_FONDU) {
+  clearTimeout(minuteurSon);
+  const son = sonPage;
+  sonPage = null;
+  if (!son) return;
+  if (!duree) return son.pause();
+  changerVolume(son, 0, duree, () => son.pause());
+}
+
+// onglet caché : le son se met en pause, et reprend au retour
+document.addEventListener("visibilitychange", () => {
+  if (!sonPage || etape() !== "detail") return;
+  if (document.hidden) sonPage.pause();
+  else sonPage.play().catch(() => {});
+});
+
 function fermerDetail() {
   if (etape() !== "detail") return;
   changerEtape("transition");
   arreterMinuteurPage();
   arreterEclairs();
+  couperSon();
   sequence.minuteurs.forEach(clearTimeout);
   videoJeu?.pause();
   // la mini-app s'arrête : elle sera recréée à la prochaine ouverture
